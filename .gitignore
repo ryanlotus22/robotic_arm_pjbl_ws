@@ -1,0 +1,12 @@
+# hasil colcon build (dibuat ulang dengan: colcon build --symlink-install)
+build/
+install/
+log/
+
+# cache IntelliSense VSCode (bisa >1 GB)
+.vscode/browse.vc.db*
+
+# cache Python
+__pycache__/
+.pytest_cache/
+*.pyc

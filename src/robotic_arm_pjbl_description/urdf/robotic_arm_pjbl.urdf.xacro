@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+  Model lengkap Robotic Arm PjBL (file yang dibaca oleh launch).
+  Argumen:
+    use_sim          true = Gazebo (gz_ros2_control), false = mock hardware
+    controllers_file path controllers.yaml untuk plugin Gazebo
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robotic_arm_pjbl">
+  <xacro:arg name="use_sim" default="false"/>
+  <xacro:arg name="controllers_file" default=""/>
+
+  <!-- Badan robot (ekspor CAD) dan antarmuka ros2_control -->
+  <xacro:include filename="$(find robotic_arm_pjbl_description)/urdf/robot_body.urdf"/>
+  <xacro:include filename="$(find robotic_arm_pjbl_description)/urdf/ros2_control.xacro"/>
+
+  <!-- Robot dipasang mati ke dunia -->
+  <link name="world"/>
+  <joint name="world_fixed" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+
+  <!--
+    TCP (tool center point): titik tengah di antara bantalan kedua jari gripper.
+    Frame ini menjadi end-effector untuk paket robotic_arm_pjbl_kinematics.
+    Sumbu Z = arah hadap gripper, sumbu X = arah buka/tutup jari.
+  -->
+  <link name="gripper_tcp"/>
+  <joint name="gripper_tcp_joint" type="fixed">
+    <origin xyz="0.02771 -0.02089 0.04631" rpy="${-pi/2} 0 0"/>
+    <parent link="Gripper_Paralel_SG90_M5_v5_1"/>
+    <child link="gripper_tcp"/>
+  </joint>
+
+  <xacro:arm_ros2_control use_sim="$(arg use_sim)" controllers_file="$(arg controllers_file)"/>
+</robot>
