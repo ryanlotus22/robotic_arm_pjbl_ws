@@ -21,5 +21,6 @@
         "/opt/ros/jazzy/lib/python3.12/site-packages"
     ],
     "xml.downloadExternalResources.enabled": true,
-    "cmake.sourceDirectory": "/home/ryandaffa/robotic_arm_pjbl_ws/src/robotic_arm_pjbl_bringup"
+    "cmake.sourceDirectory": "/home/ryandaffa/robotic_arm_pjbl_ws/src/robotic_arm_pjbl_bringup",
+    "gitdoc.enabled": true
 }
