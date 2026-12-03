@@ -2,10 +2,12 @@
 
 Paket ROS 2 untuk lengan robot 4 DOF (base, shoulder, elbow, wrist) dengan gripper paralel.
 Robot bisa ditampilkan di RViz, disimulasikan dengan *mock hardware* atau Gazebo Harmonic,
-digerakkan lewat slider atau keyboard, serta dihitung forward/inverse kinematics-nya.
+dijalankan sebagai robot asli lewat ESP32-S3, digerakkan lewat slider, keyboard, atau
+program perhitungan sendiri, serta dihitung forward/inverse kinematics-nya.
 
 ## Daftar Isi
 
+0. [Cara Cepat: `jalankan.sh`](#0-cara-cepat-jalankansh)
 1. [Struktur Paket](#1-struktur-paket)
 2. [Persiapan dan Build](#2-persiapan-dan-build)
 3. [Menampilkan Model di RViz (slider sederhana)](#3-menampilkan-model-di-rviz-slider-sederhana)
@@ -16,15 +18,59 @@ digerakkan lewat slider atau keyboard, serta dihitung forward/inverse kinematics
 
 ---
 
+## 0. Cara Cepat: `jalankan.sh`
+
+Satu perintah, satu terminal. Script ini otomatis melakukan `source`, build pertama kali,
+membereskan masalah GUI dari terminal VS Code, menjalankan robot, lalu menjalankan program.
+
+```bash
+cd ~/robotic_arm_pjbl_ws
+./jalankan.sh [MODE] [PROGRAM] [PORT]
+```
+
+| MODE | Arti |
+|------|------|
+| `mock` (default) | simulasi di RViz |
+| `gazebo` | simulasi Gazebo Harmonic + RViz |
+| `esp32` | robot asli lewat ESP32-S3 (`PORT` default `/dev/ttyACM0`) |
+| `model` | lihat model saja di RViz + slider joint (tanpa controller, tanpa PROGRAM) |
+| `build` | `colcon build` lalu selesai (perlu setelah menambah file baru) |
+
+| PROGRAM | Arti |
+|---------|------|
+| `slider` (default) | teleop slider |
+| `keyboard` | teleop keyboard |
+| `program` | perhitungan Anda di [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), tanpa slider (lihat 4.2 C) |
+| `kosong` | hanya robot; program dijalankan sendiri di terminal lain |
+
+Contoh:
+```bash
+./jalankan.sh                      # simulasi + slider
+./jalankan.sh gazebo keyboard      # Gazebo + teleop keyboard
+./jalankan.sh mock program         # uji perhitungan Anda di simulasi
+./jalankan.sh esp32 program        # robot asli menjalankan perhitungan Anda
+./jalankan.sh esp32 slider /dev/ttyACM1
+```
+
+Tekan **Ctrl+C** untuk mematikan semuanya. Setelah program selesai, robot tetap hidup
+sampai Ctrl+C. Log robot (launch) disimpan di `log/jalankan_launch.log`.
+
+Bagian 2–4 di bawah menjelaskan perintah manual yang dijalankan script ini.
+
+---
+
 ## 1. Struktur Paket
 
 ```
 robotic_arm_pjbl_ws/
+├── jalankan.sh                         # perintah cepat (bagian 0)
+├── firmware/esp32s3_arm/               # program ESP32-S3 untuk Arduino IDE (bukan bagian ROS)
 └── src/
     ├── robotic_arm_pjbl_description/   # model robot: URDF/xacro, mesh STL, konfigurasi RViz
     ├── robotic_arm_pjbl_bringup/       # launch file, controllers.yaml, world Gazebo
-    ├── robotic_arm_pjbl_control/       # teleop slider, teleop keyboard, kirim trajectory
-    └── robotic_arm_pjbl_kinematics/    # forward & inverse kinematics (Python)
+    ├── robotic_arm_pjbl_control/       # teleop slider, teleop keyboard, program perhitungan
+    ├── robotic_arm_pjbl_kinematics/    # forward & inverse kinematics (Python)
+    └── robotic_arm_pjbl_hardware/      # plugin ros2_control: komunikasi USB dengan ESP32-S3
 ```
 
 Joint yang digerakkan servo:
@@ -142,37 +188,27 @@ ros2 launch robotic_arm_pjbl_bringup bringup.launch.py
 ```bash
 ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_sim:=true
 ```
-(Jika hanya ingin Gazebo tanpa RViz: `ros2 launch robotic_arm_pjbl_bringup gazebo.launch.py`)
+(Jika hanya ingin Gazebo tanpa RViz, tambahkan `rviz:=false`.)
+
+**C. Robot asli lewat ESP32-S3** (ESP32 sudah diisi firmware dari `firmware/esp32s3_arm/`
+dan tercolok USB)
+```bash
+ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true serial_port:=/dev/ttyACM0
+```
+Log `ESP32 terhubung di /dev/ttyACM0` menandakan koneksi berhasil. Cek nama port dengan
+`ls /dev/ttyACM* /dev/ttyUSB*`.
 
 Argumen `bringup.launch.py`:
 
-| Argumen   | Default | Arti                                   |
-|-----------|---------|----------------------------------------|
-| `use_sim` | `false` | `true` = Gazebo, `false` = mock        |
-| `rviz`    | `true`  | buka RViz atau tidak                   |
-| `world`   | `arm_world.sdf` | file world Gazebo              |
+| Argumen        | Default         | Arti                                          |
+|----------------|-----------------|-----------------------------------------------|
+| `use_sim`      | `false`         | `true` = Gazebo, `false` = mock / ESP32       |
+| `use_hardware` | `false`         | `true` = robot asli lewat ESP32-S3            |
+| `serial_port`  | `/dev/ttyACM0`  | port USB ESP32-S3                             |
+| `rviz`         | `true`          | buka RViz atau tidak                          |
+| `world`        | `arm_world.sdf` | file world Gazebo                             |
 
 Contoh mock tanpa RViz: `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py rviz:=false`
-
-#### Membuka ulang RViz saja (`rviz.launch.py`)
-
-> **Perhatian:** `rviz.launch.py` **hanya membuka jendela RViz**, tidak menjalankan robot.
-> Jika dijalankan sendirian, RViz terbuka tetapi **kosong** (tidak ada robot,
-> muncul pesan *No transform* / *RobotModel error*). Perintah ini hanya untuk membuka
-> RViz lagi **ketika simulasi di 4.1 masih berjalan** di terminal lain.
-
-Simulasi mock (A) masih berjalan:
-```bash
-ros2 launch robotic_arm_pjbl_bringup rviz.launch.py use_sim_time:=false
-```
-
-Simulasi Gazebo (B) masih berjalan:
-```bash
-ros2 launch robotic_arm_pjbl_bringup rviz.launch.py use_sim_time:=true
-```
-
-`use_sim_time` harus sesuai jenis simulasinya. Jika salah (misalnya `true` saat mock),
-robot tidak tampil karena RViz menunggu waktu simulasi (`/clock`) yang tidak pernah datang.
 
 #### Ringkasan: perintah membuka RViz
 
@@ -181,8 +217,7 @@ robot tidak tampil karena RViz menunggu waktu simulasi (`/clock`) yang tidak per
 | **Munculkan robot di RViz + slider (paling mudah, tanpa teleop)** | `ros2 launch robotic_arm_pjbl_description display.launch.py` |
 | Simulasi mock + RViz (bisa teleop) | `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py` |
 | Simulasi Gazebo + RViz (bisa teleop) | `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_sim:=true` |
-| Buka ulang RViz, simulasi mock **sudah jalan** | `ros2 launch robotic_arm_pjbl_bringup rviz.launch.py use_sim_time:=false` |
-| Buka ulang RViz, Gazebo **sudah jalan** | `ros2 launch robotic_arm_pjbl_bringup rviz.launch.py use_sim_time:=true` |
+| Robot asli ESP32-S3 + RViz (bisa teleop) | `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true` |
 
 ### 4.2 Terminal 2 — teleop
 
@@ -250,12 +285,22 @@ Terminal teleop keyboard harus **aktif/terfokus** saat menekan tombol.
 ros2 run robotic_arm_pjbl_control teleop_slider --ros-args -p max_speed:=0.5
 ```
 
-**C. Trajectory contoh** (robot bergerak otomatis melewati beberapa waypoint lalu kembali)
+**C. Program perhitungan sendiri** (robot bergerak otomatis, tanpa slider)
 ```bash
 ros2 run robotic_arm_pjbl_control send_trajectory
 ```
-Waypoint bisa diubah di `WAYPOINTS_DEG` pada
-[send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py).
+Atau sekaligus dengan robotnya: `./jalankan.sh mock program` (simulasi) /
+`./jalankan.sh esp32 program` (robot asli).
+
+Isi perhitungan Anda di fungsi `hitung_waypoint()` pada
+[send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py),
+di antara tanda `PERHITUNGAN ANDA DI SINI`. Fungsi itu mengembalikan daftar titik; setiap
+titik = 5 sudut joint dalam **radian** dengan urutan `[base, shoulder, elbow, wrist, gripper]`.
+Contoh bawaannya *pick and place*: posisi XYZ ujung gripper diubah menjadi sudut lewat
+`inverse_kinematics()`. Untuk rumus sendiri (misalnya DH), hitung sudutnya lalu tambahkan
+langsung ke daftar. Waktu per titik diatur lewat `SEGMENT_S` (default 3 detik).
+
+Uji dulu di simulasi (`mock`), baru di robot asli (`esp32`): perhitungannya tidak perlu diubah.
 
 ---
 
@@ -378,6 +423,7 @@ Muncul error seperti
 `GLib-GIO-ERROR ... Settings schema`. Penyebabnya VS Code versi **snap** membawa
 variabel lingkungan snap ke terminal. Solusi:
 
+- Pakai `./jalankan.sh` (bagian 0), yang sudah membereskan ini otomatis, **atau**
 - Jalankan dari terminal biasa (GNOME Terminal, `Ctrl+Alt+T`), **atau**
 - Di terminal VS Code, jalankan dulu:
   ```bash
@@ -413,6 +459,25 @@ Agar permanen, tambahkan baris itu ke `~/.bashrc` (lihat langkah 2.3).
 
 Jika masih muncul setelah di-source, build ulang workspace: `colcon build --symlink-install`
 di folder `~/robotic_arm_pjbl_ws`.
+
+### `colcon build` gagal: `No module named 'catkin_pkg'`
+
+`python3` di terminal mengarah ke Python lain (misalnya di `~/.local/bin`) yang tidak punya
+modul ROS. Pakai `./jalankan.sh build`, atau build manual dengan Python sistem:
+```bash
+export PATH=/usr/bin:$PATH
+colcon build --symlink-install --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
+```
+
+### Robot asli: `Tidak ada data dari ESP32` / `Gagal membuka /dev/ttyACM0`
+
+- Cek port: `ls /dev/ttyACM* /dev/ttyUSB*`, lalu pakai nama yang muncul
+  (`./jalankan.sh esp32 slider /dev/ttyACM1`).
+- `Permission denied` → user belum masuk grup `dialout`:
+  `sudo usermod -aG dialout $USER`, lalu logout dan login lagi.
+- Port ada tetapi tidak ada data → firmware ESP32 belum di-upload, atau
+  *USB CDC On Boot* belum `Enabled` di Arduino IDE.
+- Tutup Serial Monitor Arduino IDE: port hanya bisa dibuka satu program.
 
 ### File `.xacro` / `.urdf` tidak berwarna di VS Code
 
