@@ -22,5 +22,5 @@
     ],
     "xml.downloadExternalResources.enabled": true,
     "cmake.sourceDirectory": "/home/ryandaffa/robotic_arm_pjbl_ws/src/robotic_arm_pjbl_bringup",
-    "gitdoc.enabled": false
+    "gitdoc.enabled": true
 }
