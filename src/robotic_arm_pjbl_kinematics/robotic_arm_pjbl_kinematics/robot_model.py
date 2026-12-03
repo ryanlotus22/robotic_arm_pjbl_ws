@@ -10,7 +10,7 @@ di antara dua joint putar digabung menjadi satu transformasi konstan.
 # CATATAN UNTUK YANG INGIN MENGUBAH
 # -----------------------------------------------------------------------------
 # File ini TIDAK menyimpan ukuran lengan (panjang link, posisi joint, batas
-# sudut). Semua angka itu dibaca dari URDF: paket robotic
+# sudut). Semua angka itu dibaca dari URDF:
 #     robotic_arm_pjbl_description/urdf/robot_body.urdf
 #     robotic_arm_pjbl_description/urdf/robotic_arm_pjbl.urdf.xacro
 #
