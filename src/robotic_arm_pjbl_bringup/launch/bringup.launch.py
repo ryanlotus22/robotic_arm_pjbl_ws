@@ -1,4 +1,4 @@
-"""Bringup ros2_control: mock hardware (default) atau Gazebo Harmonic (use_sim:=true)."""
+"""Bringup ros2_control: mock (default), Gazebo (use_sim:=true), ESP32-S3 (use_hardware:=true)."""
 
 import os
 
@@ -20,6 +20,8 @@ BRINGUP_PKG = 'robotic_arm_pjbl_bringup'
 
 def generate_launch_description():
     use_sim = LaunchConfiguration('use_sim')
+    use_hardware = LaunchConfiguration('use_hardware')
+    serial_port = LaunchConfiguration('serial_port')
     rviz = LaunchConfiguration('rviz')
     world = LaunchConfiguration('world')
     sim_time = ParameterValue(use_sim, value_type=bool)
@@ -33,7 +35,8 @@ def generate_launch_description():
 
     robot_description = ParameterValue(Command([
         FindExecutable(name='xacro'), ' ', xacro_file,
-        ' use_sim:=', use_sim, ' controllers_file:=', controllers]), value_type=str)
+        ' use_sim:=', use_sim, ' controllers_file:=', controllers,
+        ' use_hardware:=', use_hardware, ' serial_port:=', serial_port]), value_type=str)
 
     def spawner(name):
         return Node(package='controller_manager', executable='spawner',
@@ -43,6 +46,10 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_sim', default_value='false',
                               description='true = Gazebo, false = mock'),
+        DeclareLaunchArgument('use_hardware', default_value='false',
+                              description='true = robot asli lewat ESP32-S3'),
+        DeclareLaunchArgument('serial_port', default_value='/dev/ttyACM0',
+                              description='port USB ESP32-S3'),
         DeclareLaunchArgument('rviz', default_value='true',
                               description='buka RViz atau tidak'),
         DeclareLaunchArgument('world', default_value=default_world,
@@ -55,7 +62,7 @@ def generate_launch_description():
              parameters=[{'robot_description': robot_description,
                           'use_sim_time': sim_time}]),
 
-        # mode mock hardware
+        # mode mock hardware / ESP32-S3
         Node(package='controller_manager', executable='ros2_control_node',
              parameters=[controllers],
              remappings=[('~/robot_description', '/robot_description')],

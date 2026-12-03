@@ -1,5 +1,6 @@
 {
     "ROS2.distro": "jazzy",
+    "python.defaultInterpreterPath": "/usr/bin/python3",
     "python.autoComplete.extraPaths": [
         "/home/ryandaffa/robotic_arm_pjbl_ws/build/robotic_arm_pjbl_control",
         "/home/ryandaffa/robotic_arm_pjbl_ws/install/robotic_arm_pjbl_control/lib/python3.12/site-packages",

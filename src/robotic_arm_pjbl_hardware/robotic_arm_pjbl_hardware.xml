@@ -1,0 +1,7 @@
+<library path="robotic_arm_pjbl_hardware">
+  <class name="robotic_arm_pjbl_hardware/Esp32System"
+         type="robotic_arm_pjbl_hardware::Esp32System"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>ESP32-S3 lewat USB serial: perintah sudut servo, feedback sudut dari ADC</description>
+  </class>
+</library>

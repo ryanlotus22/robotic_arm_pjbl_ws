@@ -10,14 +10,24 @@
     </joint>
   </xacro:macro>
 
-  <xacro:macro name="arm_ros2_control" params="use_sim controllers_file">
+  <xacro:macro name="arm_ros2_control"
+               params="use_sim controllers_file use_hardware:=false serial_port:=/dev/ttyACM0">
     <ros2_control name="RoboticArmPjblSystem" type="system">
       <hardware>
         <xacro:if value="${use_sim}">
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </xacro:if>
         <xacro:unless value="${use_sim}">
-          <plugin>mock_components/GenericSystem</plugin>
+          <!-- robot asli: ESP32-S3 lewat USB (paket robotic_arm_pjbl_hardware) -->
+          <xacro:if value="${use_hardware}">
+            <plugin>robotic_arm_pjbl_hardware/Esp32System</plugin>
+            <param name="serial_port">${serial_port}</param>
+            <param name="baud_rate">115200</param>
+            <param name="feedback_timeout">0.5</param>
+          </xacro:if>
+          <xacro:unless value="${use_hardware}">
+            <plugin>mock_components/GenericSystem</plugin>
+          </xacro:unless>
         </xacro:unless>
       </hardware>
       <!-- JOINTS: batas harus sama dengan <limit> di robot_body.urdf -->

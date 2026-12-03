@@ -2,12 +2,16 @@
 <!--
   Model lengkap Robotic Arm PjBL (file yang dibaca oleh launch).
   Argumen:
-    use_sim          true = Gazebo (gz_ros2_control), false = mock hardware
+    use_sim          true = Gazebo (gz_ros2_control), false = mock hardware / ESP32
     controllers_file path controllers.yaml untuk plugin Gazebo
+    use_hardware     true = robot asli lewat ESP32-S3 (diabaikan jika use_sim)
+    serial_port      port USB ESP32-S3, misalnya /dev/ttyACM0
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robotic_arm_pjbl">
   <xacro:arg name="use_sim" default="false"/>
   <xacro:arg name="controllers_file" default=""/>
+  <xacro:arg name="use_hardware" default="false"/>
+  <xacro:arg name="serial_port" default="/dev/ttyACM0"/>
 
   <!-- Badan robot (ekspor CAD) dan antarmuka ros2_control -->
   <xacro:include filename="$(find robotic_arm_pjbl_description)/urdf/robot_body.urdf"/>
@@ -32,5 +36,6 @@
     <child link="gripper_tcp"/>
   </joint>
 
-  <xacro:arm_ros2_control use_sim="$(arg use_sim)" controllers_file="$(arg controllers_file)"/>
+  <xacro:arm_ros2_control use_sim="$(arg use_sim)" controllers_file="$(arg controllers_file)"
+                          use_hardware="$(arg use_hardware)" serial_port="$(arg serial_port)"/>
 </robot>
