@@ -159,7 +159,7 @@ sudo apt install -y ros-dev-tools git
 
 ### 2.4 Ambil project dan pasang dependensinya
 
-Repo ini **private**: Anda harus sudah diundang sebagai kolaborator dan menerima undangannya.
+
 
 ```bash
 # 1. Login GitHub
