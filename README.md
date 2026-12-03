@@ -10,7 +10,7 @@ program perhitungan sendiri, serta dihitung forward/inverse kinematics-nya.
 0. [Cara Cepat: `jalankan.sh`](#0-cara-cepat-jalankansh)
 1. [Struktur Paket](#1-struktur-paket)
 2. [Persiapan dan Build](#2-persiapan-dan-build)
-3. [Menampilkan Model di RViz (slider sederhana)](#3-menampilkan-model-di-rviz-slider-sederhana)
+3. [Membuka RViz Saja (Lihat Model)](#3-membuka-rviz-saja-lihat-model) — beda dengan bagian 4: [lihat tabel](#bagian-3-atau-bagian-4)
 4. [Menjalankan Simulasi + Teleop](#4-menjalankan-simulasi--teleop)
 5. [Kinematika (FK dan IK) dari Terminal](#5-kinematika-fk-dan-ik-dari-terminal)
 6. [Mengubah Program Kinematika](#6-mengubah-program-kinematika)
@@ -143,11 +143,40 @@ echo 'source ~/robotic_arm_pjbl_ws/install/setup.bash' >> ~/.bashrc
 
 ---
 
-## 3. Menampilkan Model di RViz (slider sederhana)
+## Bagian 3 atau Bagian 4?
 
-**Cara termudah memunculkan robot di RViz tanpa error.** Cukup satu perintah, tanpa
-perlu menjalankan simulasi lebih dulu:
+Keduanya sama-sama membuka RViz, tetapi tujuannya berbeda. **Pilih salah satu, jangan
+dijalankan bersamaan**: keduanya mengirim posisi joint, sehingga robot di RViz akan
+berkedip/melompat.
 
+| | **3. Membuka RViz saja** | **4. Simulasi + teleop** |
+|---|---|---|
+| Tujuan | **melihat** model robot | **menjalankan** robot (simulasi atau asli) |
+| Perintah | `display.launch.py` | `bringup.launch.py` |
+| Cara cepat | `./jalankan.sh model` | `./jalankan.sh mock` / `gazebo` / `esp32` |
+| Yang berjalan | RViz + jendela **slider joint bawaan** | RViz + controller `arm_controller` (+ Gazebo / ESP32) |
+| Penggerak robot | slider joint bawaan, langsung mengubah tampilan | `teleop_slider`, `teleop_keyboard`, atau program perhitungan |
+| Batas kecepatan & gerakan halus | tidak ada (robot langsung melompat) | ada (diatur controller) |
+| Robot asli (ESP32) | tidak bisa | bisa (`use_hardware:=true`) |
+| Dipakai untuk | cek URDF, ukuran link, arah sumbu joint | uji teleop, perhitungan, robot asli |
+
+Ada dua slider yang berbeda:
+- **Slider joint bawaan** (*Joint State Publisher GUI*, bagian 3): hanya mengubah tampilan RViz.
+- **Teleop slider** (`teleop_slider`, bagian 4.2): mengirim perintah ke controller, jadi
+  bisa menggerakkan robot simulasi maupun robot asli.
+
+---
+
+## 3. Membuka RViz Saja (Lihat Model)
+
+Untuk **melihat** model robot dan memutar joint-nya dengan slider joint bawaan. Tidak perlu
+menjalankan simulasi lebih dulu, dan tidak ada controller, sehingga teleop, program
+perhitungan, dan ESP32 **tidak bisa** dipakai di sini (pakai bagian 4).
+
+```bash
+./jalankan.sh model
+```
+atau manual:
 ```bash
 source ~/robotic_arm_pjbl_ws/install/setup.bash
 ros2 launch robotic_arm_pjbl_description display.launch.py
@@ -161,25 +190,20 @@ Akan terbuka:
 Perintah ini sudah menjalankan semua yang dibutuhkan RViz (`robot_state_publisher` +
 slider), karena itu robot langsung tampil tanpa pesan *No transform*.
 
-> **Jangan** jalankan `display.launch.py` bersamaan dengan `bringup.launch.py` (bagian 4).
-> Keduanya sama-sama mengirim posisi joint, sehingga robot di RViz akan berkedip/melompat
-> antara posisi slider dan posisi controller. Pilih salah satu:
-> - hanya ingin **melihat dan menggerakkan model** → `display.launch.py` (bagian ini)
-> - ingin memakai **teleop_slider / teleop_keyboard / controller** → `bringup.launch.py`
->   (bagian 4), yang juga sudah membuka RViz sendiri.
-
 ---
 
 ## 4. Menjalankan Simulasi + Teleop
 
-Teleop membutuhkan `arm_controller` (ros2_control). Jadi jalankan simulasi lebih dulu,
-lalu teleop di terminal lain.
+Untuk **menjalankan** robot: simulasi (mock atau Gazebo) atau robot asli (ESP32-S3), lalu
+menggerakkannya dengan teleop atau program perhitungan. Semuanya membutuhkan
+`arm_controller` (ros2_control), jadi jalankan robotnya lebih dulu (4.1), lalu teleop di
+terminal lain (4.2). Dengan `./jalankan.sh`, keduanya cukup satu perintah (bagian 0).
 
-### 4.1 Terminal 1 — jalankan simulasi
+### 4.1 Terminal 1 — jalankan robot (RViz ikut terbuka)
 
 Pilih salah satu:
 
-** Buka RViz **
+**A. Simulasi mock** (tanpa fisika, paling ringan)
 ```bash
 ros2 launch robotic_arm_pjbl_bringup bringup.launch.py
 ```
@@ -209,15 +233,6 @@ Argumen `bringup.launch.py`:
 | `world`        | `arm_world.sdf` | file world Gazebo                             |
 
 Contoh mock tanpa RViz: `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py rviz:=false`
-
-#### Ringkasan: perintah membuka RViz
-
-| Tujuan | Perintah |
-|--------|----------|
-| **Munculkan robot di RViz + slider (paling mudah, tanpa teleop)** | `ros2 launch robotic_arm_pjbl_description display.launch.py` |
-| Simulasi mock + RViz (bisa teleop) | `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py` |
-| Simulasi Gazebo + RViz (bisa teleop) | `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_sim:=true` |
-| Robot asli ESP32-S3 + RViz (bisa teleop) | `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true` |
 
 ### 4.2 Terminal 2 — teleop
 
