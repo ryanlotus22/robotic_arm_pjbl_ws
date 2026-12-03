@@ -9,7 +9,7 @@ program perhitungan sendiri, serta dihitung forward/inverse kinematics-nya.
 
 0. [Cara Cepat: `jalankan.sh`](#0-cara-cepat-jalankansh)
 1. [Struktur Paket](#1-struktur-paket)
-2. [Persiapan dan Build](#2-persiapan-dan-build)
+2. [Instalasi dan Build](#2-instalasi-dan-build) — termasuk versi ROS yang didukung
 3. [Membuka RViz Saja (Lihat Model)](#3-membuka-rviz-saja-lihat-model) — beda dengan bagian 4: [lihat tabel](#bagian-3-atau-bagian-4)
 4. [Menjalankan Simulasi + Teleop](#4-menjalankan-simulasi--teleop)
 5. [Kinematika (FK dan IK) dari Terminal](#5-kinematika-fk-dan-ik-dari-terminal)
@@ -87,18 +87,98 @@ Joint jari gripper lainnya mengikuti `gripper_servo` (mimic).
 
 ---
 
-## 2. Persiapan dan Build
+## 2. Instalasi dan Build
 
-Dibutuhkan **Ubuntu 24.04** dan **ROS 2 Jazzy** yang sudah terpasang.
+```
+Belum punya ROS 2 ──► 2.2 Pasang Ubuntu 24.04 + ROS 2 Jazzy ──┐
+                                                             ├──► 2.4 Ambil project ──► 2.5 Build ──► 2.7 Uji
+Sudah punya ROS 2 ──► 2.3 Cek versinya harus Jazzy ───────────┘
+```
 
-### 2.1 Pasang dependensi
+### 2.1 Versi ROS yang didukung
+
+| ROS 2 | Ubuntu | Status | Keterangan |
+|-------|--------|--------|------------|
+| **Jazzy Jalisco** | **24.04 Noble** | **Didukung, sudah diuji** | versi yang dipakai project ini (Gazebo Harmonic) |
+| Kilted Kaiju | 24.04 Noble | Belum diuji | memakai Gazebo Ionic dan `ros2_control` lebih baru; kemungkinan perlu penyesuaian |
+| Rolling | 24.04 Noble | Tidak didukung | API berubah terus; sebagian fungsi plugin ESP32 sudah ditandai *deprecated* |
+| Humble Hawksbill | 22.04 Jammy | **Tidak didukung** | memakai Gazebo Fortress (bukan Harmonic) dan `ros2_control` versi lama; launch file dan plugin ESP32 project ini ditulis untuk Jazzy dan belum diuji di Humble |
+| Iron, Galactic, Foxy | 22.04 / 20.04 | Tidak didukung | sudah tidak dirawat (*end of life*) |
+
+Ringkasnya: **pakai Ubuntu 24.04 + ROS 2 Jazzy.** Laptop dengan Ubuntu 22.04 + Humble perlu
+dipasang ulang ke Ubuntu 24.04.
+
+Pengguna **Windows** bisa memakai **WSL2 dengan Ubuntu 24.04**: simulasi dan RViz berjalan,
+tetapi untuk robot asli ESP32 perlu alat tambahan `usbipd-win` agar port USB terlihat di
+WSL. Lebih mudah memakai Ubuntu langsung.
+
+### 2.2 Belum punya ROS 2: pasang ROS 2 Jazzy
+
+Pastikan Ubuntu-nya **24.04** (cek dengan `lsb_release -a`), lalu:
 
 ```bash
-cd ~/robotic_arm_pjbl_ws
+# 1. Aktifkan repositori universe
+sudo apt install -y software-properties-common curl
+sudo add-apt-repository -y universe
+
+# 2. Tambahkan sumber paket ROS 2
+export ROS_APT_SOURCE_VERSION=$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F "tag_name" | awk -F\" '{print $4}')
+curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo $VERSION_CODENAME)_all.deb"
+sudo dpkg -i /tmp/ros2-apt-source.deb
+
+# 3. Pasang ROS 2 Jazzy (desktop: termasuk RViz) + alat build
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y ros-jazzy-desktop ros-dev-tools git
+
+# 4. Aktifkan ROS otomatis di setiap terminal
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+source ~/.bashrc
+```
+
+Unduhannya sekitar 2–3 GB. Langkah ini mengikuti
+[panduan resmi ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html);
+jika ada langkah yang gagal, cek panduan itu karena caranya kadang diperbarui.
+Lanjut ke **2.4**.
+
+### 2.3 Sudah punya ROS 2: cek versinya
+
+```bash
+ls /opt/ros
+```
+
+| Hasil | Tindakan |
+|-------|----------|
+| `jazzy` | lanjut ke **2.4** |
+| `humble` atau lainnya | tidak cocok (lihat 2.1); perlu Ubuntu 24.04 + Jazzy (2.2) |
+| beberapa versi sekaligus | pastikan `~/.bashrc` berisi `source /opt/ros/jazzy/setup.bash`, bukan versi lain |
+
+Pastikan juga alat build sudah terpasang:
+```bash
+sudo apt install -y ros-dev-tools git
+```
+
+### 2.4 Ambil project dan pasang dependensinya
+
+Repo ini **private**: Anda harus sudah diundang sebagai kolaborator dan menerima undangannya.
+
+```bash
+# 1. Login GitHub
+sudo apt install -y gh
+gh auth login            # GitHub.com → HTTPS → Yes → Login with a web browser
+
+# 2. Ambil project
+cd ~
+git clone https://github.com/ryanlotus22/robotic_arm_pjbl_ws.git
+cd robotic_arm_pjbl_ws
+
+# 3. Pasang semua dependensi project (Gazebo, ros2_control, dll.)
 source /opt/ros/jazzy/setup.bash
-sudo rosdep init        # cukup sekali seumur instalasi, abaikan jika sudah pernah
+sudo rosdep init         # cukup sekali seumur instalasi, abaikan jika sudah pernah
 rosdep update
 rosdep install --from-paths src --ignore-src -y
+
+# 4. Izin akses USB untuk ESP32 (cukup sekali, lalu LOGOUT dan login lagi)
+sudo usermod -aG dialout $USER
 ```
 
 Jika `rosdep` bermasalah, pasang manual:
@@ -110,8 +190,13 @@ sudo apt install ros-jazzy-xacro ros-jazzy-robot-state-publisher \
   ros-jazzy-gz-ros2-control ros-jazzy-ros-gz python3-numpy python3-tk
 ```
 
-### 2.2 Build workspace
+### 2.5 Build workspace
 
+```bash
+cd ~/robotic_arm_pjbl_ws
+./jalankan.sh build
+```
+atau manual:
 ```bash
 cd ~/robotic_arm_pjbl_ws
 colcon build --symlink-install
@@ -119,9 +204,12 @@ colcon build --symlink-install
 
 `--symlink-install` membuat perubahan pada file Python, URDF, dan RViz langsung berlaku
 tanpa build ulang. Build ulang hanya perlu jika menambah **file baru** atau mengubah
-`setup.py` / `CMakeLists.txt`.
+`setup.py` / `CMakeLists.txt` / file C++ (paket `robotic_arm_pjbl_hardware`). Setelah
+`git pull` yang membawa paket atau file baru, build ulang juga.
 
-### 2.3 Source workspace (WAJIB di setiap terminal baru)
+### 2.6 Source workspace (WAJIB di setiap terminal baru)
+
+Tidak perlu jika memakai `./jalankan.sh`, karena script itu sudah melakukannya.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -140,6 +228,24 @@ Agar tidak perlu mengetik ulang di setiap terminal, tambahkan ke `~/.bashrc`
 echo 'source ~/robotic_arm_pjbl_ws/install/setup.bash' >> ~/.bashrc
 ```
 
+### 2.7 Uji instalasi
+
+```bash
+cd ~/robotic_arm_pjbl_ws
+./jalankan.sh model           # RViz + model robot muncul
+./jalankan.sh                 # simulasi + jendela teleop slider; geser → robot bergerak
+./jalankan.sh mock program    # robot bergerak sendiri (contoh pick and place)
+```
+
+Jika ketiganya berjalan, instalasi berhasil. Untuk robot asli, colokkan ESP32 yang sudah
+diisi firmware, lalu `./jalankan.sh esp32`.
+
+| Masalah saat instalasi | Solusi |
+|------------------------|--------|
+| `Unable to locate package ros-jazzy-...` | Ubuntu bukan 24.04, atau langkah 2.2 nomor 2 terlewat |
+| `git clone` meminta password / *Repository not found* | belum `gh auth login`, atau undangan kolaborator belum diterima |
+| `No module named 'catkin_pkg'` saat build | pakai `./jalankan.sh build` (lihat bagian 7) |
+| `Permission denied: /dev/ttyACM0` | langkah 2.4 nomor 4 belum dilakukan, atau belum logout-login |
 
 ---
 
@@ -237,7 +343,7 @@ Contoh mock tanpa RViz: `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py 
 ### 4.2 Terminal 2 — teleop
 
 Buka **terminal baru** (simulasi di terminal 1 tetap dibiarkan berjalan), lalu
-**source dulu** workspace di terminal ini (lihat 2.3):
+**source dulu** workspace di terminal ini (lihat 2.6):
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -452,7 +558,7 @@ variabel lingkungan snap ke terminal. Solusi:
 
 - Tekan `Alt+Tab`: jendela **"Teleop Robotic Arm PjBL"** sering tertutup jendela RViz.
 - Lihat terminal tempat menjalankan slider:
-  - `Package 'robotic_arm_pjbl_control' not found` → terminal belum di-source (langkah 2.3).
+  - `Package 'robotic_arm_pjbl_control' not found` → terminal belum di-source (langkah 2.6).
   - error `symbol lookup` / `GLib` / `display` → lihat masalah VS Code snap di atas,
     atau jalankan dari terminal biasa (`Ctrl+Alt+T`).
 - Cek apakah prosesnya berjalan: `pgrep -af teleop_slider`
@@ -470,7 +576,7 @@ Workspace belum di-source di terminal itu. `~/.bashrc` biasanya hanya berisi
 ```bash
 source ~/robotic_arm_pjbl_ws/install/setup.bash
 ```
-Agar permanen, tambahkan baris itu ke `~/.bashrc` (lihat langkah 2.3).
+Agar permanen, tambahkan baris itu ke `~/.bashrc` (lihat langkah 2.6).
 
 Jika masih muncul setelah di-source, build ulang workspace: `colcon build --symlink-install`
 di folder `~/robotic_arm_pjbl_ws`.
