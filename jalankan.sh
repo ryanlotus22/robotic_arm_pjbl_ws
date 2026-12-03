@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Jalankan Robotic Arm PjBL dengan satu perintah (cukup satu terminal).
+#
+#   ./jalankan.sh [MODE] [PROGRAM] [PORT]
+#
+#   MODE     mock    simulasi di RViz (default)
+#            gazebo  simulasi Gazebo + RViz
+#            esp32   robot asli lewat ESP32-S3
+#            model   lihat model saja di RViz + slider joint (tanpa controller)
+#            build   colcon build workspace lalu selesai
+#   PROGRAM  slider    teleop slider (default)
+#            keyboard  teleop keyboard
+#            program   perhitungan Anda di send_trajectory.py (tanpa slider)
+#            kosong    hanya robot, program dijalankan sendiri di terminal lain
+#   PORT     port USB ESP32 untuk mode esp32 (default /dev/ttyACM0)
+#
+# Contoh:
+#   ./jalankan.sh                     simulasi + slider
+#   ./jalankan.sh esp32 program       robot asli menjalankan perhitungan Anda
+#   ./jalankan.sh esp32 slider /dev/ttyACM1
+#
+# Tekan Ctrl+C untuk mematikan semuanya.
+
+MODE=${1:-mock}
+PROGRAM=${2:-slider}
+PORT=${3:-/dev/ttyACM0}
+WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOG="$WS/log/jalankan_launch.log"
+
+pakai() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1; }
+
+# --- 1. Bereskan variabel dari terminal VS Code (snap) yang membuat RViz/slider crash
+if [ -n "${XDG_DATA_DIRS_VSCODE_SNAP_ORIG+x}" ]; then
+  unset GTK_PATH GTK_EXE_PREFIX GIO_MODULE_DIR GSETTINGS_SCHEMA_DIR GDK_PIXBUF_MODULE_FILE \
+        GDK_PIXBUF_MODULEDIR GTK_IM_MODULE_FILE LOCPATH
+  if [ -n "$XDG_DATA_DIRS_VSCODE_SNAP_ORIG" ]; then
+    export XDG_DATA_DIRS="$XDG_DATA_DIRS_VSCODE_SNAP_ORIG"
+  else
+    unset XDG_DATA_DIRS
+  fi
+  if [ -n "${XDG_CONFIG_DIRS_VSCODE_SNAP_ORIG:-}" ]; then
+    export XDG_CONFIG_DIRS="$XDG_CONFIG_DIRS_VSCODE_SNAP_ORIG"
+  else
+    unset XDG_CONFIG_DIRS
+  fi
+fi
+
+# --- 2. Source ROS 2 (Python sistem didahulukan: Python lain di ~/.local tidak punya modul ROS)
+export PATH="/usr/bin:$PATH"
+source /opt/ros/jazzy/setup.bash
+
+build() {
+  echo ">> colcon build ..."
+  (cd "$WS" && colcon build --symlink-install \
+     --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3) || { echo "!! build gagal"; exit 1; }
+}
+
+if [ "$MODE" = "build" ]; then build; exit 0; fi
+[ -f "$WS/install/setup.bash" ] || build
+source "$WS/install/setup.bash"
+
+# --- 3. Pilih launch sesuai MODE
+case "$MODE" in
+  mock)   LAUNCH=(robotic_arm_pjbl_bringup bringup.launch.py) ;;
+  gazebo) LAUNCH=(robotic_arm_pjbl_bringup bringup.launch.py use_sim:=true) ;;
+  esp32)
+    if [ ! -e "$PORT" ]; then
+      echo "!! $PORT tidak ditemukan. Colokkan ESP32-S3, lalu cek: ls /dev/ttyACM* /dev/ttyUSB*"
+      exit 1
+    fi
+    LAUNCH=(robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true serial_port:="$PORT") ;;
+  model)  exec ros2 launch robotic_arm_pjbl_description display.launch.py ;;
+  -h|--help|help) pakai ;;
+  *) echo "!! MODE tidak dikenal: $MODE"; echo; pakai ;;
+esac
+
+case "$PROGRAM" in
+  slider)   RUN=(robotic_arm_pjbl_control teleop_slider) ;;
+  keyboard) RUN=(robotic_arm_pjbl_control teleop_keyboard) ;;
+  program)  RUN=(robotic_arm_pjbl_control send_trajectory) ;;
+  kosong)   RUN=() ;;
+  *) echo "!! PROGRAM tidak dikenal: $PROGRAM"; echo; pakai ;;
+esac
+
+# --- 4. Jalankan robot di latar belakang; log-nya ke file agar layar program tetap rapi
+mkdir -p "$WS/log"
+echo ">> Menjalankan robot: ros2 launch ${LAUNCH[*]}"
+echo "   (log: $LOG)"
+ros2 launch "${LAUNCH[@]}" > "$LOG" 2>&1 &
+LAUNCH_PID=$!
+
+matikan() {
+  trap - INT TERM EXIT
+  if kill -0 "$LAUNCH_PID" 2>/dev/null; then
+    echo; echo ">> Mematikan robot ..."
+    kill -INT "$LAUNCH_PID" 2>/dev/null
+    wait "$LAUNCH_PID" 2>/dev/null
+  fi
+}
+trap matikan INT TERM EXIT
+
+# --- 5. Tunggu arm_controller siap (Gazebo bisa sampai ~1 menit)
+echo -n ">> Menunggu arm_controller siap "
+for _ in $(seq 90); do
+  if ! kill -0 "$LAUNCH_PID" 2>/dev/null; then
+    echo; echo "!! Robot berhenti sebelum siap. Akhir log:"; tail -n 20 "$LOG"; exit 1
+  fi
+  if grep -q "Configured and activated.*arm_controller" "$LOG"; then echo " siap"; break; fi
+  echo -n "."; sleep 1
+done
+if ! grep -q "Configured and activated.*arm_controller" "$LOG"; then
+  echo; echo "!! arm_controller belum aktif setelah 90 detik. Akhir log:"; tail -n 20 "$LOG"; exit 1
+fi
+
+# --- 6. Jalankan program; setelah selesai robot tetap hidup sampai Ctrl+C
+if [ ${#RUN[@]} -gt 0 ]; then
+  echo ">> Menjalankan: ros2 run ${RUN[*]}"
+  ros2 run "${RUN[@]}"
+fi
+echo ">> Robot masih berjalan. Tekan Ctrl+C untuk mematikan."
+wait "$LAUNCH_PID"
