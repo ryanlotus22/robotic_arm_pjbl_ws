@@ -1,20 +1,34 @@
 # Robotic Arm PjBL — ROS 2 Jazzy
 ## MUMET??? EMPETEN!!!
 
-Lengan robot 4 sendi + gripper. Bisa dicoba di **simulasi** (tanpa robot) atau dijalankan
-sebagai **robot asli** lewat ESP32-S3.
+Lengan robot 4 sendi (base, shoulder, elbow, wrist) + gripper. Bisa dicoba di **simulasi**
+(tanpa robot) atau dijalankan sebagai **robot asli** lewat ESP32-S3.
 
-Semua dijalankan dengan satu perintah: **`./run.sh`**. Tekan **Ctrl+C** untuk berhenti.
+Hampir semua dijalankan dengan satu perintah: **`./run.sh`**. Tekan **Ctrl+C** untuk berhenti.
 
-> Penjelasan lengkap ada di [docs/PANDUAN_LENGKAP.md](docs/PANDUAN_LENGKAP.md).
-> Tidak perlu dibaca kalau langkah di bawah sudah jalan.
+| Bagian | Isi |
+|---|---|
+| [1. Pasang dan build](#1-pasang-dan-build) | instalasi sekali, build, update |
+| [2. Pola perintah `run.sh`](#2-pola-perintah-runsh) | memilih simulasi / robot asli dan cara menggerakkan |
+| [3. RViz](#3-rviz) | melihat robot 3D |
+| [4. Teleop slider](#4-teleop-slider) | gerakkan robot dengan slider |
+| [5. Teleop keyboard](#5-teleop-keyboard) | gerakkan robot dengan keyboard |
+| [6. Program perhitungan](#6-program-perhitungan) | robot bergerak otomatis dari perhitunganmu |
+| [7. Kinematika (FK dan IK)](#7-kinematika-fk-dan-ik) | hitung posisi ujung gripper ↔ sudut joint |
+| [8. Robot asli (ESP32)](#8-robot-asli-esp32) | persiapan dan langkah memakai robot asli |
+| [9. Mau mengubah sesuatu?](#9-mau-mengubah-sesuatu) | file mana yang diubah |
+| [10. Kalau ada masalah](#10-kalau-ada-masalah) | masalah yang sering muncul |
+
+Penjelasan yang lebih detail ada di [docs/PANDUAN_LENGKAP.md](docs/PANDUAN_LENGKAP.md).
 
 ---
 
-## 1. Pasang (sekali saja)
+## 1. Pasang dan build
 
-Butuh **Ubuntu 24.04 + ROS 2 Jazzy**. Belum punya ROS?
-Ikuti [cara pasang ROS](docs/PANDUAN_LENGKAP.md#22-belum-punya-ros-2-pasang-ros-2-jazzy), lalu:
+### Pasang (sekali saja)
+
+Butuh **Ubuntu 24.04 + ROS 2 Jazzy**. Belum punya ROS? Ikuti
+[cara pasang ROS](docs/PANDUAN_LENGKAP.md#22-belum-punya-ros-2-pasang-ros-2-jazzy), lalu:
 
 ```bash
 cd ~
@@ -26,11 +40,28 @@ sudo rosdep init                      # kalau error "already initialized", abaik
 rosdep update
 rosdep install --from-paths src --ignore-src -y
 
-sudo usermod -aG dialout $USER        # izin USB, lalu LOGOUT dan login lagi
-./run.sh build
+sudo usermod -aG dialout $USER        # izin USB untuk ESP32, lalu LOGOUT dan login lagi
 ```
 
-**Update project** (kalau ada perubahan baru di GitHub):
+### Build
+
+```bash
+cd ~/robotic_arm_pjbl_ws
+./run.sh build
+```
+Berhasil jika di akhir muncul `Summary: 5 packages finished`.
+
+Kapan harus build ulang?
+
+| Yang diubah | Perlu build ulang? |
+|---|---|
+| File Python (`.py`), URDF/xacro, RViz, `controllers.yaml` | **tidak**, langsung berlaku |
+| File C++ (paket `robotic_arm_pjbl_hardware`) | **ya** |
+| Menambah file baru, atau mengubah `setup.py` / `CMakeLists.txt` | **ya** |
+| Setelah `git pull` | **ya** (supaya aman) |
+
+### Update project dari GitHub
+
 ```bash
 cd ~/robotic_arm_pjbl_ws
 git pull
@@ -39,20 +70,228 @@ git pull
 
 ---
 
-## 2. Coba di simulasi (tanpa robot)
+## 2. Pola perintah `run.sh`
 
 ```bash
 cd ~/robotic_arm_pjbl_ws
-./run.sh
+./run.sh  [MODE]  [PROGRAM]  [PORT]
 ```
-Akan muncul **RViz** (gambar robot) dan jendela **slider**. Geser slider → robot di RViz bergerak.
+
+**MODE**: robotnya di mana?
+
+| MODE | Arti |
+|---|---|
+| `mock` *(default)* | simulasi ringan di RViz |
+| `gazebo` | simulasi dengan fisika (Gazebo) + RViz |
+| `esp32` | **robot asli** lewat ESP32-S3 |
+| `model` | lihat model robot saja (lihat [bagian 3](#3-rviz)) |
+| `uji` | cek sambungan ke ESP32 |
+| `build` | build workspace |
+
+**PROGRAM**: robotnya digerakkan pakai apa?
+
+| PROGRAM | Arti |
+|---|---|
+| `slider` *(default)* | [teleop slider](#4-teleop-slider) |
+| `keyboard` | [teleop keyboard](#5-teleop-keyboard) |
+| `program` | [program perhitungan](#6-program-perhitungan) |
+| `kosong` | hanya robot, program dijalankan sendiri di terminal lain |
+
+**PORT**: port USB ESP32, hanya untuk `esp32`. Default `/dev/ttyACM0`.
+
+Contoh:
+
+| Perintah | Yang terjadi |
+|---|---|
+| `./run.sh` | simulasi + slider |
+| `./run.sh mock keyboard` | simulasi + keyboard |
+| `./run.sh mock program` | simulasi menjalankan program perhitungan |
+| `./run.sh gazebo slider` | simulasi Gazebo + slider |
+| `./run.sh esp32` | robot asli + slider |
+| `./run.sh esp32 keyboard` | robot asli + keyboard |
+| `./run.sh esp32 program` | robot asli menjalankan program perhitungan |
+| `./run.sh esp32 slider /dev/ttyACM1` | robot asli di port `/dev/ttyACM1` |
+
+Setelah slider ditutup atau program selesai, robot **tetap hidup** sampai kamu menekan
+**Ctrl+C** di terminal.
 
 ---
 
-## 3. Pakai robot asli
+## 3. RViz
 
-**Sebelum mulai:**
-- ESP32 sudah di-upload firmware (proyek PlatformIO `ESP32_PJBL_Robot_ARM`).
+RViz adalah jendela yang menampilkan robot dalam 3D. Ada dua cara membukanya:
+
+| Perintah | Kegunaan | Slider yang muncul |
+|---|---|---|
+| `./run.sh model` | **melihat** model saja: cek bentuk, ukuran, arah putar joint | *Joint State Publisher*: hanya mengubah tampilan, tidak menggerakkan robot |
+| `./run.sh` / `./run.sh esp32` | **menjalankan** robot (RViz ikut terbuka otomatis) | *Teleop slider* ([bagian 4](#4-teleop-slider)): menggerakkan robot simulasi / asli |
+
+Jangan jalankan keduanya bersamaan, nanti robot di RViz berkedip.
+
+Cara menggerakkan kamera di RViz:
+
+| Mouse | Fungsi |
+|---|---|
+| klik kiri + geser | putar pandangan |
+| scroll | zoom |
+| klik tengah + geser (atau Shift + klik kiri) | geser pandangan |
+
+Sudut kamera bisa disimpan lewat menu **File → Save Config**, nanti dipakai lagi setiap RViz dibuka.
+
+---
+
+## 4. Teleop slider
+
+```bash
+./run.sh              # simulasi
+./run.sh esp32        # robot asli
+```
+
+Muncul jendela **"Teleop Robotic Arm PjBL"** (kalau tidak kelihatan, tekan `Alt+Tab`,
+biasanya tertutup RViz):
+
+```
+ joint           target (deg)                          aktual (deg)
+ base           [=====|============================]       0.0
+ shoulder       [============|=====================]      76.0
+ elbow          [==================|===============]     111.5
+ wrist          [|=================================]       0.0
+ gripper_servo  [|=================================]       0.0
+
+ TCP target: x=... y=... z=... mm  pitch=... deg
+ TCP aktual: x=... y=... z=... mm  pitch=... deg
+ [ Home (semua 0) ]  [ Samakan dengan robot ]
+ terhubung ke arm_controller: geser slider untuk menggerakkan robot
+```
+
+| Bagian jendela | Arti |
+|---|---|
+| slider | sudut target tiap joint (derajat). Geser → robot bergerak ke sana |
+| aktual | sudut robot sekarang |
+| TCP target / aktual | posisi ujung gripper (mm) dan kemiringannya |
+| **Home (semua 0)** | semua joint ke 0° |
+| **Samakan dengan robot** | slider diisi posisi robot sekarang |
+| baris status bawah | abu-abu = siap. Merah = controller belum jalan |
+
+Untuk robot asli: geser **pelan-pelan, satu slider dulu**, dan pastikan arah gerak servo sama
+dengan RViz.
+
+---
+
+## 5. Teleop keyboard
+
+```bash
+./run.sh mock keyboard     # simulasi
+./run.sh esp32 keyboard    # robot asli
+```
+
+Klik dulu terminalnya (harus aktif), lalu tekan tombol. Tidak perlu Enter.
+
+Ada dua mode, ganti dengan tombol **`m`**:
+- **JOINT**: tiap tombol memutar satu joint.
+- **XYZ**: tiap tombol menggeser ujung gripper ke arah x, y, atau z. Sudut joint dihitung otomatis dengan IK.
+
+| Tombol | Mode JOINT | Mode XYZ |
+|---|---|---|
+| `q` / `a` | base + / − | x + / − |
+| `w` / `s` | shoulder + / − | y + / − |
+| `e` / `d` | elbow + / − | z + / − |
+| `r` / `f` | wrist + / − | kemiringan gripper + / − |
+| `t` / `g` | gripper buka / tutup | gripper buka / tutup |
+
+| Tombol | Fungsi |
+|---|---|
+| `m` | ganti mode JOINT ↔ XYZ |
+| `p` | (mode XYZ) kunci / bebaskan kemiringan gripper |
+| `+` / `-` | perbesar / perkecil langkah (1, 2, 5, 10, 20 derajat atau mm) |
+| `h` | home (semua joint 0) |
+| `spasi` | berhenti di posisi sekarang |
+| `Ctrl+C` | keluar |
+
+---
+
+## 6. Program perhitungan
+
+Robot bergerak **otomatis** mengikuti titik-titik hasil perhitunganmu, tanpa slider.
+
+**Jalankan.** Coba di simulasi dulu, baru di robot asli:
+```bash
+./run.sh mock program      # simulasi
+./run.sh esp32 program     # robot asli
+```
+
+**Tulis perhitunganmu** di [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py),
+di dalam fungsi `hitung_waypoint()`, di antara tanda `PERHITUNGAN ANDA DI SINI`.
+
+Fungsi itu mengembalikan **daftar titik**. Setiap titik berisi 5 sudut dalam **radian**,
+urutannya `[base, shoulder, elbow, wrist, gripper]`. Contoh menambah titik dari sudut
+derajat:
+```python
+waypoints.append([math.radians(d) for d in (90, 45, 60, 30, 0)])
+#                                 base shoulder elbow wrist gripper
+```
+
+Contoh bawaannya adalah **pick and place**: posisi x y z ujung gripper diubah jadi sudut joint
+memakai inverse kinematics.
+
+Pengaturan di bagian atas file yang sama:
+
+| Nama | Arti | Default |
+|---|---|---|
+| `SEGMENT_S` | waktu pindah dari satu titik ke titik berikutnya (detik) | `3.0` |
+| `HOME_DEG` | posisi awal dan akhir program (derajat) | `[90, 90, 90, 90]` |
+| `GRIP_BUKA` / `GRIP_TUTUP` | sudut gripper buka / tutup | 0° / 30° |
+
+**Yang tampil di terminal.** Pertama, tabel sudut hasil perhitungan dan posisi ujung gripper:
+```
+Sudut hasil perhitungan (derajat) dan posisi ujung gripper (mm):
+  titik      base shoulder    elbow    wrist  gripper |     x mm     y mm     z mm
+      1      90.0     90.0     90.0     90.0      0.0 |    -12.0     +5.6   +479.5
+      2      44.9     57.0    115.6     62.4      0.0 |   -186.0   +186.0   +267.0
+      3      45.0     39.2    120.2     65.4      0.0 |   -209.0   +207.0   +161.0
+    ...
+```
+Lalu, selama robot bergerak, sudut aktual robot dicetak setiap 0,5 detik. Di akhir muncul
+`Selesai, error_code = 0`, artinya semua titik berhasil dijalankan.
+
+---
+
+## 7. Kinematika (FK dan IK)
+
+Menghitung dari terminal, **tanpa** menjalankan robot. Buka terminal baru, lalu jalankan
+sekali dulu:
+```bash
+source ~/robotic_arm_pjbl_ws/install/setup.bash
+```
+
+**Forward kinematics (FK)**: sudut joint (derajat) → posisi ujung gripper.
+```bash
+ros2 run robotic_arm_pjbl_kinematics fk 90 45 45 45     # base shoulder elbow wrist
+```
+```
+Sudut joint (deg) : base=90.00  shoulder=45.00  elbow=45.00  wrist=45.00
+Posisi TCP (m)    : x=-0.1666  y=+0.0018  z=+0.3883
+Pitch gripper     : +44.98 deg
+```
+
+**Inverse kinematics (IK)**: posisi ujung gripper (meter) → sudut joint.
+```bash
+ros2 run robotic_arm_pjbl_kinematics ik -0.1666 0.0018 0.3883 --pitch 45
+```
+```
+Status            : BERHASIL
+Sudut joint (deg) : base=90.00  shoulder=44.96  elbow=44.92  wrist=44.99
+Error             : posisi 0.037 mm, pitch 0.012 deg
+```
+`--pitch` adalah kemiringan gripper dalam derajat (0 = mendatar, −90 = menghadap bawah), dan
+boleh tidak diisi. Kalau hasilnya `GAGAL`, titiknya di luar jangkauan robot.
+
+---
+
+## 8. Robot asli (ESP32)
+
+**Persiapan:**
+- ESP32 sudah di-upload firmware dari proyek PlatformIO `ESP32_PJBL_Robot_ARM`.
 - ESP32 dicolok ke laptop lewat port berlabel **USB**.
 - Servo diberi **power supply sendiri 5–6 V (minimal ±5 A)**, dan **GND-nya disambung ke GND ESP32**.
 
@@ -63,52 +302,41 @@ cd ~/robotic_arm_pjbl_ws
 ./run.sh esp32        # 2. jalankan robot + slider
 ```
 
-⚠️ Begitu terhubung, robot **langsung bergerak ke posisi awal**. Jauhkan tangan dari lengan robot.
+⚠️ Begitu terhubung, robot **langsung bergerak ke posisi awal** (shoulder 76°, elbow 111.5°).
+Jauhkan tangan dari lengan robot.
 
-Tidak muncul CONNECT? Lihat [bagian 6](#6-kalau-ada-masalah).
-
----
-
-## 4. Daftar perintah
-
-| Perintah | Fungsinya |
-|---|---|
-| `./run.sh` | simulasi + slider |
-| `./run.sh model` | lihat model robot saja di RViz |
-| `./run.sh mock program` | simulasi menjalankan program gerak sendiri |
-| `./run.sh uji` | cek sambungan ke ESP32 |
-| `./run.sh esp32` | robot asli + slider |
-| `./run.sh esp32 keyboard` | robot asli + kontrol keyboard |
-| `./run.sh esp32 program` | robot asli menjalankan program gerak sendiri |
-| `./run.sh build` | build ulang (setelah `git pull` atau mengubah file C++) |
-
-Port ESP32 bukan `/dev/ttyACM0`? Tambahkan di belakang: `./run.sh esp32 slider /dev/ttyACM1`.
+Catatan: feedback posisi dari servo (ADC) sekarang **dimatikan** (`use_feedback` = `false`),
+karena kabel feedback-nya belum terbaca benar. Jadi kolom "aktual" di slider dan robot di
+RViz menunjukkan **posisi yang diperintahkan**, bukan posisi yang diukur.
 
 ---
 
-## 5. Mau mengubah sesuatu?
+## 9. Mau mengubah sesuatu?
 
 | Yang mau diubah | Ubah di file | Catatan |
 |---|---|---|
-| Program gerak otomatis | [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), fungsi `hitung_waypoint()` | sudut dalam **radian**, coba dulu di simulasi |
+| Program gerak otomatis | [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), fungsi `hitung_waypoint()` | [bagian 6](#6-program-perhitungan) |
 | Posisi awal robot | [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro), nilai `init` | dalam **radian** (derajat × 0.01745) |
-| Ukuran / batas sudut robot | [robot_body.urdf](src/robotic_arm_pjbl_description/urdf/robot_body.urdf) | |
+| Pakai feedback ADC atau tidak | [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro), `use_feedback` | `true` setelah ADC dikalibrasi |
+| Kecepatan maksimum teleop | [arm_interface.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/arm_interface.py), `DEFAULT_MAX_SPEED` | rad/s, default 4.0 |
+| Ukuran / batas sudut robot | [robot_body.urdf](src/robotic_arm_pjbl_description/urdf/robot_body.urdf) | FK, IK, dan RViz ikut berubah otomatis |
 | Pin servo, kalibrasi ADC, arah servo | firmware `src/main.cpp` di proyek PlatformIO | upload ulang ke ESP32 |
-
-Setelah mengubah file C++ atau menambah file baru, jalankan `./run.sh build`.
 
 ---
 
-## 6. Kalau ada masalah
+## 10. Kalau ada masalah
 
 | Masalah | Solusi |
 |---|---|
 | `TIDAK CONNECT` / port tidak ditemukan | colok ulang kabel ke port **USB**, cek `ls /dev/ttyACM*` |
-| `Permission denied` / tidak punya izin | jalankan `sudo usermod -aG dialout $USER`, lalu logout dan login lagi |
+| `Permission denied` / tidak punya izin | `sudo usermod -aG dialout $USER`, lalu logout dan login lagi |
 | `Port sedang dipakai` | matikan ROS (Ctrl+C) atau tutup Serial Monitor PlatformIO |
 | Servo bergetar / ESP32 restart sendiri | power supply servo kurang kuat, atau GND belum disambung ke ESP32 |
 | Servo tidak bergerak | cek power servo, lalu cek pin servo di firmware |
 | Jendela slider tidak kelihatan | tekan `Alt+Tab`, sering tertutup RViz |
-| `Package ... not found` | jalankan `./run.sh build` |
+| Keyboard tidak merespons | klik dulu terminalnya supaya aktif |
+| `Package ... not found` | jalankan `./run.sh build`, lalu `source ~/robotic_arm_pjbl_ws/install/setup.bash` |
+| `No module named 'catkin_pkg'` saat build | pakai `./run.sh build`, jangan `colcon build` langsung |
+| RViz / slider langsung mati di terminal VS Code | pakai `./run.sh` (sudah otomatis diperbaiki) atau terminal biasa (`Ctrl+Alt+T`) |
 
 Masalah lain: lihat [Masalah yang Sering Muncul](docs/PANDUAN_LENGKAP.md#8-masalah-yang-sering-muncul).
