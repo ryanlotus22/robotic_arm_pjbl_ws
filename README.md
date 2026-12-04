@@ -197,6 +197,7 @@ biasanya tertutup RViz):
  TCP target: x=... y=... z=... mm  pitch=... deg
  TCP aktual: x=... y=... z=... mm  pitch=... deg
  [ Home (semua 0) ]  [ Samakan dengan robot ]
+ [ Ke posisi awal ]  [ Simpan sebagai posisi awal ]
  terhubung ke arm_controller: geser slider untuk menggerakkan robot
 ```
 
@@ -207,10 +208,29 @@ biasanya tertutup RViz):
 | TCP target / aktual | posisi ujung gripper (mm) dan kemiringannya |
 | **Home (semua 0)** | semua joint ke 0° |
 | **Samakan dengan robot** | slider diisi posisi robot sekarang |
-| baris status bawah | abu-abu = siap. Merah = controller belum jalan |
+| **Ke posisi awal** | robot bergerak ke posisi awal yang tersimpan |
+| **Simpan sebagai posisi awal** | posisi slider sekarang dijadikan posisi awal robot (lihat di bawah) |
+| baris status bawah | abu-abu = siap. Merah = controller belum jalan. Hijau = posisi awal tersimpan |
 
 Untuk robot asli: geser **pelan-pelan, satu slider dulu**, dan pastikan arah gerak servo sama
 dengan RViz.
+
+### Mengatur posisi awal robot
+
+Posisi awal adalah posisi robot setiap kali dijalankan. Simulasi mulai dari posisi ini, dan
+robot asli langsung bergerak ke posisi ini begitu terhubung.
+
+1. Jalankan slider: `./run.sh mock` (simulasi) atau `./run.sh esp32` (robot asli).
+2. Geser slider sampai robot berada di posisi yang kamu mau.
+3. Klik **Simpan sebagai posisi awal**. Muncul jendela konfirmasi berisi sudut tiap joint.
+   Klik **Yes**.
+4. Baris status berubah hijau: `posisi awal disimpan ke ros2_control.xacro`.
+
+Nilai `init` di [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro)
+otomatis berubah (dalam radian). Posisi awal baru **berlaku saat robot dijalankan ulang**:
+tekan Ctrl+C, lalu jalankan `./run.sh` lagi. Tidak perlu build.
+
+Supaya posisi awal ini juga terpakai di laptop lain, commit dan push file `ros2_control.xacro`.
 
 ---
 
@@ -338,7 +358,8 @@ cd ~/robotic_arm_pjbl_ws
 ./run.sh esp32        # 2. jalankan robot + slider
 ```
 
-⚠️ Begitu terhubung, robot **langsung bergerak ke posisi awal** (shoulder 76°, elbow 111.5°).
+⚠️ Begitu terhubung, robot **langsung bergerak ke posisi awal**
+(lihat [Mengatur posisi awal robot](#mengatur-posisi-awal-robot)).
 Jauhkan tangan dari lengan robot.
 
 Catatan: feedback posisi dari servo (ADC) sekarang **dimatikan** (`use_feedback` = `false`),
@@ -352,7 +373,7 @@ RViz menunjukkan **posisi yang diperintahkan**, bukan posisi yang diukur.
 | Yang mau diubah | Ubah di file | Catatan |
 |---|---|---|
 | Program gerak otomatis | [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), fungsi `hitung_waypoint()` | [bagian 6](#6-program-perhitungan) |
-| Posisi awal robot | [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro), nilai `init` | dalam **radian** (derajat × 0.01745) |
+| Posisi awal robot | tombol **Simpan sebagai posisi awal** di slider, atau nilai `init` di [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro) | `init` dalam **radian** (derajat × 0.01745). Lihat [bagian 4](#mengatur-posisi-awal-robot) |
 | Pakai feedback ADC atau tidak | [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro), `use_feedback` | `true` setelah ADC dikalibrasi |
 | Kecepatan maksimum teleop | [arm_interface.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/arm_interface.py), `DEFAULT_MAX_SPEED` | rad/s, default 4.0 |
 | Ukuran / batas sudut robot | [robot_body.urdf](src/robotic_arm_pjbl_description/urdf/robot_body.urdf) | FK, IK, dan RViz ikut berubah otomatis |

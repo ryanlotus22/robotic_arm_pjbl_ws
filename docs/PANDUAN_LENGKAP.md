@@ -506,6 +506,14 @@ Jendela juga menampilkan sudut aktual dan posisi TCP (ujung gripper). Tombol
 **Home** mengembalikan semua joint ke 0, tombol **Samakan dengan robot** mengisi slider
 dengan posisi robot sekarang.
 
+Tombol **Simpan sebagai posisi awal** menulis posisi slider sekarang ke nilai `init` di
+[ros2_control.xacro](../src/robotic_arm_pjbl_description/urdf/ros2_control.xacro) (radian),
+setelah konfirmasi. Posisi awal baru berlaku saat robot dijalankan ulang: simulasi mulai
+dari posisi itu, dan robot asli bergerak ke posisi itu begitu terhubung. Tombol
+**Ke posisi awal** menggerakkan robot ke posisi awal yang tersimpan. Penyimpanan dan
+pembacaan ada di
+[posisi_awal.py](../src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/posisi_awal.py).
+
 **B. Teleop keyboard** (langsung dari terminal)
 ```bash
 ros2 run robotic_arm_pjbl_control teleop_keyboard
