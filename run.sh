@@ -7,21 +7,31 @@
 #            gazebo  simulasi Gazebo + RViz
 #            esp32   robot asli lewat ESP32-S3
 #            model   lihat model saja di RViz + slider joint (tanpa controller)
+#            ui      panel operator web saja (digital twin di browser); robot dinyalakan
+#                    dari tab Sistem di panel. ./run.sh ui lan = bisa dibuka dari HP/tablet
 #            build   colcon build workspace lalu selesai
 #            uji     uji port ESP: kirim pesan ke ESP32-S3, muncul CONNECT jika dibalas
 #                    ./run.sh uji [PORT]   (tanpa PORT: cari otomatis; servo tidak bergerak)
 #   PROGRAM  slider    teleop slider (default)
 #            keyboard  teleop keyboard
 #            program   perhitungan Anda di send_trajectory.py (tanpa slider)
+#            ui        panel operator web (digital twin, IK, posisi, sequence, pick and place)
 #            kosong    hanya robot, program dijalankan sendiri di terminal lain
 #   PORT     port USB ESP32 untuk mode esp32 (default /dev/ttyACM0)
 #
 # Contoh:
 #   ./run.sh                          tampilkan menu pilihan (Enter saja = simulasi + slider)
 #   ./run.sh mock                     simulasi + slider
+#   ./run.sh ui                       panel operator di http://localhost:8080
+#   ./run.sh mock ui                  simulasi + panel operator
+#   ./run.sh esp32 ui /dev/ttyACM0    robot asli + panel operator
 #   ./run.sh esp32 program            robot asli menjalankan perhitungan Anda
 #   ./run.sh esp32 slider /dev/ttyACM1
 #   ./run.sh uji                      uji port ESP (CONNECT) sebelum menjalankan esp32
+#
+# Panel operator: PANEL_HOST=0.0.0.0 agar bisa dibuka dari perangkat lain di jaringan yang
+# sama (default hanya komputer ini), PANEL_PORT untuk port web (default 8080),
+# PANEL_BROWSER=false agar browser tidak dibuka otomatis.
 #
 # Tekan Ctrl+C untuk mematikan semuanya.
 
@@ -35,6 +45,9 @@ MENU=(
   "esp32 slider|robot asli + slider"
   "esp32 keyboard|robot asli + keyboard"
   "esp32 program|robot asli menjalankan program perhitungan"
+  "ui|panel operator web (robot dinyalakan dari panel)"
+  "mock ui|simulasi + panel operator web"
+  "esp32 ui|robot asli + panel operator web"
   "uji|cek sambungan ke ESP32 (harus muncul CONNECT)"
   "model|lihat model robot saja di RViz"
   "build|build ulang workspace"
@@ -115,6 +128,22 @@ if [ "$MODE" = "build" ]; then build; exit 0; fi
 [ -f "$WS/install/setup.bash" ] || build
 source "$WS/install/setup.bash"
 
+# --- Panel operator web (paket robotic_arm_pjbl_ui)
+[ "$MODE" = "ui" ] && [ "$2" = "lan" ] && PANEL_HOST=${PANEL_HOST:-0.0.0.0}
+PANEL=(robotic_arm_pjbl_ui panel_operator --ros-args -p workspace:="$WS"
+       -p host:="${PANEL_HOST:-127.0.0.1}" -p port:="${PANEL_PORT:-8080}"
+       -p open_browser:="${PANEL_BROWSER:-true}")
+siapkan_panel() {
+  # build dulu jika panel belum terpasang (misalnya setelah git pull)
+  if ! ros2 pkg executables robotic_arm_pjbl_ui 2>/dev/null | grep -q panel_operator; then
+    build; source "$WS/install/setup.bash"
+  fi
+}
+if [ "$MODE" = "ui" ]; then
+  siapkan_panel
+  exec ros2 run "${PANEL[@]}"
+fi
+
 # --- Uji koneksi ESP32-S3 saja (tanpa menjalankan robot)
 if [ "$MODE" = "uji" ]; then
   UJI_ARGS=()
@@ -144,6 +173,8 @@ case "$PROGRAM" in
   slider)   RUN=(robotic_arm_pjbl_control teleop_slider) ;;
   keyboard) RUN=(robotic_arm_pjbl_control teleop_keyboard) ;;
   program)  RUN=(robotic_arm_pjbl_control send_trajectory) ;;
+  ui)       siapkan_panel; RUN=("${PANEL[@]}")
+            LAUNCH+=(rviz:=false) ;;   # digital twin sudah ada di panel
   kosong)   RUN=() ;;
   *) echo "!! PROGRAM tidak dikenal: $PROGRAM"; echo; pakai ;;
 esac
