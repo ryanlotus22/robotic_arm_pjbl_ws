@@ -22,6 +22,7 @@ setup(
             'send_trajectory = robotic_arm_pjbl_control.send_trajectory:main',
             'teleop_keyboard = robotic_arm_pjbl_control.teleop_keyboard:main',
             'teleop_slider = robotic_arm_pjbl_control.teleop_slider:main',
+            'uji_esp32 = robotic_arm_pjbl_control.uji_esp32:main',
         ],
     },
 )

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Jalankan Robotic Arm PjBL dengan satu perintah (cukup satu terminal).
 #
-#   ./jalankan.sh [MODE] [PROGRAM] [PORT]
+#   ./run.sh [MODE] [PROGRAM] [PORT]
 #
 #   MODE     mock    simulasi di RViz (default)
 #            gazebo  simulasi Gazebo + RViz
 #            esp32   robot asli lewat ESP32-S3
 #            model   lihat model saja di RViz + slider joint (tanpa controller)
 #            build   colcon build workspace lalu selesai
+#            uji     uji koneksi ESP32-S3 tanpa menjalankan robot:
+#                    ./run.sh uji [PORT] [--kirim]   (--kirim = uji perintah servo juga)
 #   PROGRAM  slider    teleop slider (default)
 #            keyboard  teleop keyboard
 #            program   perhitungan Anda di send_trajectory.py (tanpa slider)
@@ -15,9 +17,10 @@
 #   PORT     port USB ESP32 untuk mode esp32 (default /dev/ttyACM0)
 #
 # Contoh:
-#   ./jalankan.sh                     simulasi + slider
-#   ./jalankan.sh esp32 program       robot asli menjalankan perhitungan Anda
-#   ./jalankan.sh esp32 slider /dev/ttyACM1
+#   ./run.sh                          simulasi + slider
+#   ./run.sh esp32 program            robot asli menjalankan perhitungan Anda
+#   ./run.sh esp32 slider /dev/ttyACM1
+#   ./run.sh uji                      cek koneksi ESP32 sebelum menjalankan esp32
 #
 # Tekan Ctrl+C untuk mematikan semuanya.
 
@@ -25,9 +28,9 @@ MODE=${1:-mock}
 PROGRAM=${2:-slider}
 PORT=${3:-/dev/ttyACM0}
 WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOG="$WS/log/jalankan_launch.log"
+LOG="$WS/log/run_launch.log"
 
-pakai() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1; }
+pakai() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "${BASH_SOURCE[0]}"; exit 1; }
 
 # --- 1. Bereskan variabel dari terminal VS Code (snap) yang membuat RViz/slider crash
 if [ -n "${XDG_DATA_DIRS_VSCODE_SNAP_ORIG+x}" ]; then
@@ -58,6 +61,20 @@ build() {
 if [ "$MODE" = "build" ]; then build; exit 0; fi
 [ -f "$WS/install/setup.bash" ] || build
 source "$WS/install/setup.bash"
+
+# --- Uji koneksi ESP32-S3 saja (tanpa menjalankan robot)
+if [ "$MODE" = "uji" ]; then
+  UJI_PORT=/dev/ttyACM0
+  UJI_ARGS=()
+  for a in "${@:2}"; do
+    if [ "$a" = "--kirim" ]; then UJI_ARGS+=(--kirim); else UJI_PORT="$a"; fi
+  done
+  # build dulu jika alat uji belum terpasang (misalnya setelah git pull)
+  if ! ros2 pkg executables robotic_arm_pjbl_control | grep -q uji_esp32; then
+    build; source "$WS/install/setup.bash"
+  fi
+  exec ros2 run robotic_arm_pjbl_control uji_esp32 --port "$UJI_PORT" "${UJI_ARGS[@]}"
+fi
 
 # --- 3. Pilih launch sesuai MODE
 case "$MODE" in
