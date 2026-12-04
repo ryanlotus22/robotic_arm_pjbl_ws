@@ -344,27 +344,19 @@ boleh tidak diisi. Kalau hasilnya `GAGAL`, titiknya di luar jangkauan robot.
 
 ---
 
-## 8. Robot asli (ESP32)
+## 8. Check Connection
 
 **Persiapan:**
 - ESP32 sudah di-upload firmware dari proyek PlatformIO `ESP32_PJBL_Robot_ARM`.
 - ESP32 dicolok ke laptop lewat port berlabel **USB**.
 - Servo diberi **power supply sendiri 5–6 V (minimal ±5 A)**, dan **GND-nya disambung ke GND ESP32**.
 
-**Langkah:**
 ```bash
 cd ~/robotic_arm_pjbl_ws
 ./run.sh uji          # 1. cek sambungan → harus muncul CONNECT
-./run.sh esp32        # 2. jalankan robot + slider
 ```
 
-⚠️ Begitu terhubung, robot **langsung bergerak ke posisi awal**
-(lihat [Mengatur posisi awal robot](#mengatur-posisi-awal-robot)).
-Jauhkan tangan dari lengan robot.
 
-Catatan: feedback posisi dari servo (ADC) sekarang **dimatikan** (`use_feedback` = `false`),
-karena kabel feedback-nya belum terbaca benar. Jadi kolom "aktual" di slider dan robot di
-RViz menunjukkan **posisi yang diperintahkan**, bukan posisi yang diukur.
 
 ---
 
