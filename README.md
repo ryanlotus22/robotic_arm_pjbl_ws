@@ -1,6 +1,4 @@
 # Robotic Arm PjBL — ROS 2 Jazzy
-## MUMET??? EMPETEN!!!
-
 Lengan robot 4 sendi (base, shoulder, elbow, wrist) + gripper. Bisa dicoba di **simulasi**
 (tanpa robot) atau dijalankan sebagai **robot asli** lewat ESP32-S3.
 
