@@ -103,8 +103,8 @@ Sudah punya ROS 2 ──► 2.3 Cek versinya harus Jazzy ───────�
 | ROS 2 | Ubuntu | Status | Keterangan |
 |-------|--------|--------|------------|
 | **Jazzy Jalisco** | **24.04 Noble** | **Didukung, sudah diuji** | versi yang dipakai project ini (Gazebo Harmonic) |
-| Kilted Kaiju | 24.04 Noble | Belum diuji | memakai Gazebo Ionic dan `ros2_control` lebih baru; kemungkinan perlu penyesuaian |
-| Rolling | 24.04 Noble | Tidak didukung | API berubah terus; sebagian fungsi plugin ESP32 sudah ditandai *deprecated* |
+| Kilted Kaiju | 24.04 Noble | white_check_mark | memakai Gazebo Ionic dan `ros2_control` lebih baru; kemungkinan perlu penyesuaian |
+| Rolling | 24.04 Noble | Twhite_check_mark | API berubah terus; sebagian fungsi plugin ESP32 sudah ditandai *deprecated* |
 | Humble Hawksbill | 22.04 Jammy | **Tidak didukung** | memakai Gazebo Fortress (bukan Harmonic) dan `ros2_control` versi lama; launch file dan plugin ESP32 project ini ditulis untuk Jazzy dan belum diuji di Humble |
 | Iron, Galactic, Foxy | 22.04 / 20.04 | Tidak didukung | sudah tidak dirawat (*end of life*) |
 
