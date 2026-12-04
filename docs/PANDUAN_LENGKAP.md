@@ -31,6 +31,10 @@ cd ~/robotic_arm_pjbl_ws
 ./run.sh [MODE] [PROGRAM] [PORT]
 ```
 
+Ketik `./run.sh` tanpa argumen untuk menampilkan **menu bernomor** di terminal, lalu ketik
+nomornya (Enter saja = simulasi + slider, `q` = keluar). `./run.sh help` menampilkan
+penjelasan MODE/PROGRAM beserta daftar menunya.
+
 | MODE | Arti |
 |------|------|
 | `mock` (default) | simulasi di RViz |
@@ -49,7 +53,8 @@ cd ~/robotic_arm_pjbl_ws
 
 Contoh:
 ```bash
-./run.sh                           # simulasi + slider
+./run.sh                           # tampilkan menu pilihan, lalu ketik nomornya
+./run.sh mock                      # simulasi + slider
 ./run.sh gazebo keyboard           # Gazebo + teleop keyboard
 ./run.sh mock program              # uji perhitungan Anda di simulasi
 ./run.sh esp32 program             # robot asli menjalankan perhitungan Anda
@@ -237,7 +242,7 @@ echo 'source ~/robotic_arm_pjbl_ws/install/setup.bash' >> ~/.bashrc
 ```bash
 cd ~/robotic_arm_pjbl_ws
 ./run.sh model                # RViz + model robot muncul
-./run.sh                      # simulasi + jendela teleop slider; geser → robot bergerak
+./run.sh mock                 # simulasi + jendela teleop slider; geser → robot bergerak
 ./run.sh mock program         # robot bergerak sendiri (contoh pick and place)
 ```
 
@@ -263,7 +268,7 @@ dilakukan **setiap kali memakai robot asli**.
 |-----------------|--------------------------------------------------|----------------------------------------------|
 | Yang diuji      | ROS 2, build workspace, RViz, simulasi           | kabel USB, port, firmware ESP32-S3           |
 | Butuh ESP32?    | tidak                                            | ya, tercolok ke port berlabel **USB**        |
-| Perintah        | `./run.sh model`, `./run.sh`, `./run.sh mock program` | `./run.sh uji`                          |
+| Perintah        | `./run.sh model`, `./run.sh mock`, `./run.sh mock program` | `./run.sh uji`                          |
 | Berhasil jika   | RViz terbuka dan robot simulasi bergerak         | muncul pesan **CONNECT**                     |
 | Kapan           | sekali, setelah instalasi atau `git pull`        | setiap memakai robot asli, setelah upload firmware, ganti kabel, atau pindah laptop |
 | Servo bergerak? | tidak ada servo                                  | tidak                                        |

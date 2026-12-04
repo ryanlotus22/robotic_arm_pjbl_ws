@@ -17,20 +17,73 @@
 #   PORT     port USB ESP32 untuk mode esp32 (default /dev/ttyACM0)
 #
 # Contoh:
-#   ./run.sh                          simulasi + slider
+#   ./run.sh                          tampilkan menu pilihan (Enter saja = simulasi + slider)
+#   ./run.sh mock                     simulasi + slider
 #   ./run.sh esp32 program            robot asli menjalankan perhitungan Anda
 #   ./run.sh esp32 slider /dev/ttyACM1
 #   ./run.sh uji                      uji port ESP (CONNECT) sebelum menjalankan esp32
 #
 # Tekan Ctrl+C untuk mematikan semuanya.
 
+# --- 0. Menu: tampil saat ./run.sh dijalankan tanpa argumen, ./run.sh menu, atau ./run.sh help
+#        Format tiap baris: "argumen|yang terjadi". Tambah/ubah baris di sini untuk mengubah menu.
+MENU=(
+  "mock slider|simulasi + slider"
+  "mock keyboard|simulasi + keyboard"
+  "mock program|simulasi menjalankan program perhitungan"
+  "gazebo slider|simulasi Gazebo + slider"
+  "esp32 slider|robot asli + slider"
+  "esp32 keyboard|robot asli + keyboard"
+  "esp32 program|robot asli menjalankan program perhitungan"
+  "uji|cek sambungan ke ESP32 (harus muncul CONNECT)"
+  "model|lihat model robot saja di RViz"
+  "build|build ulang workspace"
+)
+
+tampilkan_menu() {
+  local i item
+  echo
+  echo "  Robotic Arm PjBL"
+  echo
+  printf '  %-3s %-26s %s\n' "no" "perintah" "yang terjadi"
+  printf '  %-3s %-26s %s\n' "--" "--------" "------------"
+  for i in "${!MENU[@]}"; do
+    item=${MENU[$i]}
+    printf '  %-3s %-26s %s\n' "$((i + 1))" "./run.sh ${item%%|*}" "${item#*|}"
+  done
+  echo
+  echo "  Robot asli di port lain : ./run.sh esp32 slider /dev/ttyACM1"
+  echo "  Mematikan robot         : Ctrl+C"
+  echo
+}
+
+pakai() {
+  awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "${BASH_SOURCE[0]}"
+  tampilkan_menu
+  exit "${1:-1}"
+}
+
+case "${1:-}" in -h|--help|help) pakai 0 ;; esac
+
+# ./run.sh tanpa argumen (di terminal) atau ./run.sh menu: tampilkan menu, lalu pilih nomor
+if [ "${1:-}" = "menu" ] || { [ $# -eq 0 ] && [ -t 0 ]; }; then
+  tampilkan_menu
+  read -r -p "  Ketik nomor lalu Enter (Enter saja = 1, q = keluar): " PILIH || PILIH=""
+  PILIH=${PILIH:-1}
+  case "$PILIH" in q|Q) exit 0 ;; esac
+  if ! [[ "$PILIH" =~ ^[0-9]+$ ]] || (( 10#$PILIH < 1 || 10#$PILIH > ${#MENU[@]} )); then
+    echo "!! Nomor $PILIH tidak ada di menu"; exit 1
+  fi
+  PILIHAN=${MENU[$((10#$PILIH - 1))]%%|*}
+  echo ">> ./run.sh $PILIHAN"
+  set -- $PILIHAN
+fi
+
 MODE=${1:-mock}
 PROGRAM=${2:-slider}
 PORT=${3:-/dev/ttyACM0}
 WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG="$WS/log/run_launch.log"
-
-pakai() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "${BASH_SOURCE[0]}"; exit 1; }
 
 # --- 1. Bereskan variabel dari terminal VS Code (snap) yang membuat RViz/slider crash
 if [ -n "${XDG_DATA_DIRS_VSCODE_SNAP_ORIG+x}" ]; then
@@ -84,7 +137,6 @@ case "$MODE" in
     fi
     LAUNCH=(robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true serial_port:="$PORT") ;;
   model)  exec ros2 launch robotic_arm_pjbl_description display.launch.py ;;
-  -h|--help|help) pakai ;;
   *) echo "!! MODE tidak dikenal: $MODE"; echo; pakai ;;
 esac
 

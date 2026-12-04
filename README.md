@@ -1,15 +1,16 @@
 # Robotic Arm PjBL — ROS 2 Jazzy
-## MUMET??? EMPETEN!!!
+## MUMET??? EMPETEN!!
 
 Lengan robot 4 sendi (base, shoulder, elbow, wrist) + gripper. Bisa dicoba di **simulasi**
 (tanpa robot) atau dijalankan sebagai **robot asli** lewat ESP32-S3.
 
-Hampir semua dijalankan dengan satu perintah: **`./run.sh`**. Tekan **Ctrl+C** untuk berhenti.
+Hampir semua dijalankan dengan satu perintah: **`./run.sh`**. Ketik `./run.sh` saja untuk
+memunculkan **menu**, lalu pilih nomornya. Tekan **Ctrl+C** untuk berhenti.
 
 | Bagian | Isi |
 |---|---|
 | [1. Pasang dan build](#1-pasang-dan-build) | instalasi sekali, build, update |
-| [2. Pola perintah `run.sh`](#2-pola-perintah-runsh) | memilih simulasi / robot asli dan cara menggerakkan |
+| [2. Pola perintah `run.sh`](#2-pola-perintah-runsh) | menu pilihan, memilih simulasi / robot asli dan cara menggerakkan |
 | [3. RViz](#3-rviz) | melihat robot 3D |
 | [4. Teleop slider](#4-teleop-slider) | gerakkan robot dengan slider |
 | [5. Teleop keyboard](#5-teleop-keyboard) | gerakkan robot dengan keyboard |
@@ -72,8 +73,42 @@ git pull
 
 ## 2. Pola perintah `run.sh`
 
+Semua perintah dijalankan dari folder project: `cd ~/robotic_arm_pjbl_ws`.
+
+### Cara paling mudah: menu
+
+Ketik `./run.sh` saja. Di terminal muncul menu ini:
+
+```
+$ ./run.sh
+
+  Robotic Arm PjBL
+
+  no  perintah                   yang terjadi
+  --  --------                   ------------
+  1   ./run.sh mock slider       simulasi + slider
+  2   ./run.sh mock keyboard     simulasi + keyboard
+  3   ./run.sh mock program      simulasi menjalankan program perhitungan
+  4   ./run.sh gazebo slider     simulasi Gazebo + slider
+  5   ./run.sh esp32 slider      robot asli + slider
+  6   ./run.sh esp32 keyboard    robot asli + keyboard
+  7   ./run.sh esp32 program     robot asli menjalankan program perhitungan
+  8   ./run.sh uji               cek sambungan ke ESP32 (harus muncul CONNECT)
+  9   ./run.sh model             lihat model robot saja di RViz
+  10  ./run.sh build             build ulang workspace
+
+  Robot asli di port lain : ./run.sh esp32 slider /dev/ttyACM1
+  Mematikan robot         : Ctrl+C
+
+  Ketik nomor lalu Enter (Enter saja = 1, q = keluar):
+```
+
+Ketik nomornya lalu **Enter**. Kalau langsung Enter, yang jalan nomor 1 (simulasi + slider).
+Ketik `q` untuk keluar. Untuk melihat daftarnya saja tanpa memilih: `./run.sh help`.
+
+### Atau ketik perintahnya langsung
+
 ```bash
-cd ~/robotic_arm_pjbl_ws
 ./run.sh  [MODE]  [PROGRAM]  [PORT]
 ```
 
@@ -103,7 +138,8 @@ Contoh:
 
 | Perintah | Yang terjadi |
 |---|---|
-| `./run.sh` | simulasi + slider |
+| `./run.sh` | tampilkan menu (Enter saja = simulasi + slider) |
+| `./run.sh mock` | simulasi + slider |
 | `./run.sh mock keyboard` | simulasi + keyboard |
 | `./run.sh mock program` | simulasi menjalankan program perhitungan |
 | `./run.sh gazebo slider` | simulasi Gazebo + slider |
@@ -124,7 +160,7 @@ RViz adalah jendela yang menampilkan robot dalam 3D. Ada dua cara membukanya:
 | Perintah | Kegunaan | Slider yang muncul |
 |---|---|---|
 | `./run.sh model` | **melihat** model saja: cek bentuk, ukuran, arah putar joint | *Joint State Publisher*: hanya mengubah tampilan, tidak menggerakkan robot |
-| `./run.sh` / `./run.sh esp32` | **menjalankan** robot (RViz ikut terbuka otomatis) | *Teleop slider* ([bagian 4](#4-teleop-slider)): menggerakkan robot simulasi / asli |
+| `./run.sh mock` / `./run.sh esp32` | **menjalankan** robot (RViz ikut terbuka otomatis) | *Teleop slider* ([bagian 4](#4-teleop-slider)): menggerakkan robot simulasi / asli |
 
 Jangan jalankan keduanya bersamaan, nanti robot di RViz berkedip.
 
@@ -143,8 +179,8 @@ Sudut kamera bisa disimpan lewat menu **File → Save Config**, nanti dipakai la
 ## 4. Teleop slider
 
 ```bash
-./run.sh              # simulasi
-./run.sh esp32        # robot asli
+./run.sh mock         # simulasi    (menu nomor 1)
+./run.sh esp32        # robot asli  (menu nomor 5)
 ```
 
 Muncul jendela **"Teleop Robotic Arm PjBL"** (kalau tidak kelihatan, tekan `Alt+Tab`,
@@ -181,8 +217,8 @@ dengan RViz.
 ## 5. Teleop keyboard
 
 ```bash
-./run.sh mock keyboard     # simulasi
-./run.sh esp32 keyboard    # robot asli
+./run.sh mock keyboard     # simulasi    (menu nomor 2)
+./run.sh esp32 keyboard    # robot asli  (menu nomor 6)
 ```
 
 Klik dulu terminalnya (harus aktif), lalu tekan tombol. Tidak perlu Enter.
@@ -216,8 +252,8 @@ Robot bergerak **otomatis** mengikuti titik-titik hasil perhitunganmu, tanpa sli
 
 **Jalankan.** Coba di simulasi dulu, baru di robot asli:
 ```bash
-./run.sh mock program      # simulasi
-./run.sh esp32 program     # robot asli
+./run.sh mock program      # simulasi    (menu nomor 3)
+./run.sh esp32 program     # robot asli  (menu nomor 7)
 ```
 
 **Tulis perhitunganmu** di [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py),
