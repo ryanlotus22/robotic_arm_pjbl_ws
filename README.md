@@ -356,7 +356,31 @@ cd ~/robotic_arm_pjbl_ws
 ./run.sh uji          # 1. cek sambungan → harus muncul CONNECT
 ```
 
+### Kalibrasi feedback servo (ADC)
 
+Cukup sekali, atau setelah ganti servo. Dilakukan **tanpa ROS**, jadi matikan `./run.sh` dulu.
+
+1. Buka **Serial Monitor** PlatformIO (115200).
+2. **Topang lengan robot.** Saat kalibrasi, servo bergerak sendiri ke 45° lalu 135° (gripper 5° lalu 30°),
+   kemudian kembali ke posisi semula.
+3. Ketik perintah lalu **Enter**:
+
+| Perintah | Fungsi |
+|---|---|
+| `K` | kalibrasi ADC semua servo, satu per satu |
+| `K,2` | kalibrasi satu servo saja (nomor 1–5 = J1 base, J2 shoulder, J3 elbow, J4 wrist, J5 gripper) |
+| `Z,2` | posisi servo J2 sekarang (atur dulu dengan tangan) dijadikan **0°** joint, sama seperti 0° di RViz. Servo lalu menahan posisi itu |
+| `I` | tampilkan hasil kalibrasi dan pembacaan sekarang |
+
+Hasil tiap servo `OK`, atau `GAGAL` disertai penyebabnya, misalnya `feedback tidak terbaca, cek kabel ADC`.
+
+4. Hasilnya langsung dipakai, tapi **hilang kalau ESP32 mati**. Supaya permanen, salin 3 baris di bawah
+   tulisan `SALIN KE main.cpp` ke bagian KONFIGURASI di `src/main.cpp`, lalu upload ulang.
+5. Kalau sudut yang terbaca sudah benar, ubah `use_feedback` jadi `true` di
+   [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro).
+
+Setelah perintah `K`, `Z`, atau `I`, data sudut (`S,...`) berhenti dikirim selama 20 detik supaya
+hasilnya mudah dibaca di Serial Monitor.
 
 ---
 
@@ -369,7 +393,8 @@ cd ~/robotic_arm_pjbl_ws
 | Pakai feedback ADC atau tidak | [ros2_control.xacro](src/robotic_arm_pjbl_description/urdf/ros2_control.xacro), `use_feedback` | `true` setelah ADC dikalibrasi |
 | Kecepatan maksimum teleop | [arm_interface.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/arm_interface.py), `DEFAULT_MAX_SPEED` | rad/s, default 4.0 |
 | Ukuran / batas sudut robot | [robot_body.urdf](src/robotic_arm_pjbl_description/urdf/robot_body.urdf) | FK, IK, dan RViz ikut berubah otomatis |
-| Pin servo, kalibrasi ADC, arah servo | firmware `src/main.cpp` di proyek PlatformIO | upload ulang ke ESP32 |
+| Kalibrasi ADC dan posisi 0° servo | perintah `K` / `Z` lewat Serial Monitor, hasilnya disalin ke firmware `src/main.cpp` | [Kalibrasi feedback servo](#kalibrasi-feedback-servo-adc) |
+| Pin servo, arah servo | firmware `src/main.cpp` di proyek PlatformIO | upload ulang ke ESP32 |
 
 ---
 

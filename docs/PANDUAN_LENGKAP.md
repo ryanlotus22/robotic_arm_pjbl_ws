@@ -340,12 +340,21 @@ Pesan yang lewat USB (115200 baud, satu pesan per baris):
 | ESP32 → ROS | `S,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut terukur dari ADC (derajat), 100 Hz |
 | ROS → ESP32 | `R` | minta nilai ADC mentah (kalibrasi) |
 | ESP32 → ROS | `R,<adc0>,<adc1>,<adc2>,<adc3>,<adc4>` | jawaban `R` |
+| Serial Monitor → ESP32 | `K` / `K,<n>` | kalibrasi ADC semua servo / servo n (1–5); servo bergerak ke 45° dan 135° |
+| Serial Monitor → ESP32 | `Z` / `Z,<n>` | posisi servo sekarang dijadikan 0° joint (`OFFSET`) |
+| Serial Monitor → ESP32 | `I` | tampilkan kalibrasi dan pembacaan ADC sekarang |
 
 Pesan `T` juga bisa dicoba manual: buka Serial Monitor (115200, akhir baris *Newline*), kirim
 `T,halo`, dan ESP32 membalas `T,ESP32-S3 menerima pesan: halo`.
 
-**Kalibrasi ADC**: buka Serial Monitor (115200), putar servo ke 0° lalu ke 180°, kirim `R`
-di masing-masing posisi, lalu isi angka yang dibalas ke `ADC_AT_0` dan `ADC_AT_180` di firmware.
+**Kalibrasi ADC** (tanpa ROS): buka Serial Monitor (115200), topang lengan robot, lalu kirim `K`.
+Setiap servo digerakkan ke dua sudut (45° = 1000 µs dan 135° = 2000 µs; gripper 5° dan 30°),
+ADC dibaca rata-rata 32 sampel di tiap sudut, lalu `ADC_AT_0` dan `ADC_AT_180` dihitung dari
+garis lurus lewat kedua titik itu. Servo kembali ke posisi semula lalu dilepas (PWM mati).
+Selisih ADC di bawah 20 atau ADC mentok 0/4095 dilaporkan `GAGAL` (cek kabel / tegangan
+feedback maksimal 3,3 V). `Z,<n>` menjadikan posisi servo sekarang sebagai 0° joint (`OFFSET`).
+Hasilnya langsung dipakai (RAM); agar permanen, salin baris `SALIN KE main.cpp` ke firmware
+lalu upload ulang. Langkah lengkapnya ada di README bagian *Kalibrasi feedback servo (ADC)*.
 
 ### 3.4 Setelah CONNECT: uji lewat ROS (servo ke posisi awal)
 
