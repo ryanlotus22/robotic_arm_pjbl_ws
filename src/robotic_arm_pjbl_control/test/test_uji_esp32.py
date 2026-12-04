@@ -7,20 +7,19 @@ import time
 
 import pytest
 from robotic_arm_pjbl_control import uji_esp32
-from robotic_arm_pjbl_control.uji_esp32 import parse_raw, parse_state, run_tests
+from robotic_arm_pjbl_control.uji_esp32 import parse_reply, run_tests
 
 
 class FakeEsp32(threading.Thread):
-    """ESP32 tiruan: kirim 'S,...' 100 Hz, jawab 'R', hitung perintah 'C,...'."""
+    """ESP32 tiruan: kirim 'S,...' 100 Hz dan (opsional) balas pesan uji 'T,...'."""
 
-    def __init__(self, send_state=True, answer_raw=True):
+    def __init__(self, send_state=True, answer_test=True):
         super().__init__(daemon=True)
         self.master, self.slave = os.openpty()
         os.set_blocking(self.master, False)
         self.port = os.ttyname(self.slave)
         self.send_state = send_state
-        self.answer_raw = answer_raw
-        self.commands = 0
+        self.answer_test = answer_test
         self.running = True
 
     def write(self, data):
@@ -40,10 +39,8 @@ class FakeEsp32(threading.Thread):
                     buf = b''
                 while b'\n' in buf:
                     line, buf = buf.split(b'\n', 1)
-                    if line == b'R' and self.answer_raw:
-                        self.write(b'R,2000,2001,2002,2003,2004\n')
-                    elif line.startswith(b'C,'):
-                        self.commands += 1
+                    if line.startswith(b'T,') and self.answer_test:
+                        self.write(b'T,ESP32-S3 menerima pesan: ' + line[2:] + b'\n')
             if self.send_state and time.monotonic() - last >= 0.01:
                 last = time.monotonic()
                 self.write(b'S,90.00,45.00,30.00,10.00,5.00\n')
@@ -57,60 +54,45 @@ class FakeEsp32(threading.Thread):
 
 @pytest.fixture(autouse=True)
 def fast(monkeypatch):
-    monkeypatch.setattr(uji_esp32, 'FIRST_DATA_TIMEOUT_S', 0.5)
-    monkeypatch.setattr(uji_esp32, 'SAMPLE_S', 0.5)
+    monkeypatch.setattr(uji_esp32, 'REPLY_TIMEOUT_S', 0.5)
+    monkeypatch.setattr(uji_esp32, 'RESEND_S', 0.2)
 
 
-def run_with(fake, kirim=False):
+def run_with(fake):
     lines = []
     fake.start()
     try:
-        ok = run_tests(fake.port, kirim, out=lines.append)
+        ok = run_tests(fake.port, out=lines.append)
     finally:
         fake.close()
     return ok, '\n'.join(lines)
 
 
-def test_parse_state():
-    assert parse_state('S,1,2,3,4,5') == [1.0, 2.0, 3.0, 4.0, 5.0]
-    assert parse_state('S,1,2,3') is None
-    assert parse_state('S,1,2,x,4,5') is None
-    assert parse_state('R,1,2,3,4,5') is None
-
-
-def test_parse_raw():
-    assert parse_raw('R,1,2,3,4,5') == [1, 2, 3, 4, 5]
-    assert parse_raw('R,1,2') is None
-    assert parse_raw('S,1,2,3,4,5') is None
+def test_parse_reply():
+    assert parse_reply('T,ESP32-S3 menerima pesan') == 'ESP32-S3 menerima pesan'
+    assert parse_reply('S,1,2,3,4,5') is None
 
 
 def test_port_not_found():
     lines = []
-    assert not run_tests('/dev/tidak_ada_esp32', False, out=lines.append)
+    assert not run_tests('/dev/tidak_ada_esp32', out=lines.append)
     assert 'tidak ditemukan' in '\n'.join(lines)
 
 
-def test_all_ok():
+def test_esp32_replies():
     ok, text = run_with(FakeEsp32())
     assert ok, text
-    assert 'base=90.0' in text and 'ADC mentah' in text and 'LEWAT' in text
+    assert 'terbaca' in text
+    assert 'ESP32 -> ROS 2 : ESP32-S3 menerima pesan: ' + uji_esp32.PESAN_UJI in text
 
 
-def test_kirim_sends_commands():
-    fake = FakeEsp32()
-    ok, text = run_with(fake, kirim=True)
-    assert ok, text
-    assert fake.commands > 0
-    assert '4. Perintah "C,..." diterima' in text
-
-
-def test_no_feedback_fails():
-    ok, text = run_with(FakeEsp32(send_state=False))
+def test_old_firmware_without_reply():
+    ok, text = run_with(FakeEsp32(answer_test=False))
     assert not ok
-    assert 'Tidak ada feedback' in text
+    assert 'tidak membalas pesan uji' in text
 
 
-def test_old_firmware_without_raw_still_ok():
-    ok, text = run_with(FakeEsp32(answer_raw=False))
-    assert ok, text
-    assert 'tidak dijawab' in text
+def test_no_data_fails():
+    ok, text = run_with(FakeEsp32(send_state=False, answer_test=False))
+    assert not ok
+    assert 'Tidak ada balasan' in text

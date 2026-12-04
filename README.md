@@ -35,7 +35,7 @@ cd ~/robotic_arm_pjbl_ws
 | `esp32` | robot asli lewat ESP32-S3 (`PORT` default `/dev/ttyACM0`) |
 | `model` | lihat model saja di RViz + slider joint (tanpa controller, tanpa PROGRAM) |
 | `build` | `colcon build` lalu selesai (perlu setelah menambah file baru) |
-| `uji` | uji koneksi ESP32-S3 tanpa menjalankan robot: `./run.sh uji [PORT] [--kirim]` (lihat 4.3) |
+| `uji` | uji koneksi ESP32-S3: ROS mengirim pesan, ESP32 membalas bahwa ia menerimanya: `./run.sh uji [PORT]` (lihat 4.3) |
 
 | PROGRAM | Arti |
 |---------|------|
@@ -431,15 +431,14 @@ Lakukan berurutan setiap kali memakai robot asli, terutama setelah upload firmwa
 kabel, atau pindah laptop. Lanjut ke tahap berikutnya hanya jika tahap sebelumnya lulus.
 
 ```
-Tahap 1: ./run.sh uji          → kabel, port, firmware, protokol      (servo tidak bergerak)
-Tahap 2: ./run.sh uji --kirim  → perintah servo + buzzer             (servo ditahan di tempat)
-Tahap 3: ./run.sh esp32 kosong → plugin ROS + controller             (servo ditahan di tempat)
-Tahap 4: ./run.sh esp32        → gerakkan pelan dengan teleop slider  (servo bergerak)
+Tahap 1: ./run.sh uji          → ROS mengirim pesan, ESP32 membalas    (servo tidak bergerak)
+Tahap 2: ./run.sh esp32 kosong → plugin ROS + controller              (servo ditahan di tempat)
+Tahap 3: ./run.sh esp32        → gerakkan pelan dengan teleop slider   (servo bergerak)
 ```
 
 **Matikan ROS dan tutup Serial Monitor dulu**: port ESP32 hanya bisa dipakai satu program.
 
-#### Tahap 1 — uji koneksi (servo tidak bergerak)
+#### Tahap 1 — uji pesan (servo tidak bergerak)
 
 ```bash
 ./run.sh uji                    # port /dev/ttyACM0
@@ -447,44 +446,47 @@ Tahap 4: ./run.sh esp32        → gerakkan pelan dengan teleop slider  (servo b
 ```
 atau tanpa script: `ros2 run robotic_arm_pjbl_control uji_esp32 --port /dev/ttyACM0`.
 
-Contoh hasil yang lulus:
+ROS mengirim pesan `T,Halo ESP32 dari ROS 2` lewat USB. ESP32 membalas bahwa pesannya
+diterima, dan buzzer berbunyi bip singkat. Contoh hasil yang lulus:
 ```
-Uji koneksi ESP32-S3 di /dev/ttyACM1
+Port /dev/ttyACM1 terbaca.
+ROS 2 -> ESP32 : Halo ESP32 dari ROS 2
+ESP32 -> ROS 2 : ESP32-S3 menerima pesan: Halo ESP32 dari ROS 2
 
-OK         1. Port /dev/ttyACM1 ada dan bisa dibuka
-OK         2. Feedback diterima: 100 Hz, 5 sudut per baris
-           base=4.9  shoulder=8.4  elbow=6.0  wrist=6.5  gripper_servo=-9.1 (derajat)
-OK         3. Perintah "R" dijawab: ADC mentah base=393  shoulder=462  elbow=417  wrist=426  gripper_servo=124
-LEWAT      4. Uji perintah servo (tambahkan --kirim)
-
-Hasil: ESP32 siap dipakai ROS. Jalankan: ./run.sh esp32 slider /dev/ttyACM1
+Hasil: ESP32 terhubung. Jalankan robot: ./run.sh esp32 slider /dev/ttyACM1
 ```
 
-| Uji | Yang diperiksa | Jika GAGAL / PERINGATAN |
-|-----|----------------|-------------------------|
-| 1. Port | port ada, izin akses, tidak dipakai program lain | `tidak ditemukan` → cek `ls /dev/ttyACM*`, colokkan ke port berlabel **USB** · `izin` → grup `dialout` (2.4) · `dipakai program lain` → matikan ROS / tutup Serial Monitor |
-| 2. Feedback | ESP32 mengirim `S,...` berisi 5 sudut, sekitar 100 Hz | tidak ada data → firmware belum di-upload atau *USB CDC On Boot* belum aktif · sudut di luar 0–180° → kalibrasi `ADC_AT_0` / `ADC_AT_180` di firmware |
-| 3. Perintah R | ESP32 menjawab nilai ADC mentah | tidak dijawab → firmware versi lama; tetap bisa dipakai, tetapi kalibrasi lebih sulit |
-| 4. Perintah C | (hanya dengan `--kirim`) lihat tahap 2 | |
+| Pesan jika gagal | Penyebab dan solusi |
+|------------------|---------------------|
+| `Port ... tidak ditemukan` | kabel belum dicolok / salah port: cek `ls /dev/ttyACM*`, colokkan ke port berlabel **USB** |
+| `Tidak punya izin membuka ...` | tambahkan grup `dialout` (2.4) |
+| `Port ... sedang dipakai program lain` | matikan ROS (Ctrl+C) atau tutup Serial Monitor |
+| `ESP32 mengirim data sudut, tetapi tidak membalas pesan uji` | firmware versi lama: upload firmware terbaru |
+| `Tidak ada balasan dari ESP32` | firmware belum di-upload, salah port, atau *USB CDC On Boot* belum aktif |
 
-Nilai **ADC mentah** di uji 3 dipakai untuk kalibrasi: putar servo ke 0° lalu ke 180°,
-jalankan `./run.sh uji` di masing-masing posisi, lalu isi angkanya ke `ADC_AT_0` dan
-`ADC_AT_180` di firmware.
+**Firmware harus versi terbaru.** Balasan pesan uji baru ada di firmware yang mengenal
+pesan `T`. Jika ESP32 diprogram ulang (dari Linux maupun Windows) dengan firmware lama, ROS
+tetap bisa menggerakkan robot, tetapi `./run.sh uji` akan menampilkan
+`ESP32 mengirim data sudut, tetapi tidak membalas pesan uji`.
 
-#### Tahap 2 — uji perintah servo dan buzzer (servo ditahan di tempat)
+Pesan yang lewat USB (115200 baud, satu pesan per baris):
 
-```bash
-./run.sh uji --kirim
-./run.sh uji /dev/ttyACM1 --kirim
-```
+| Arah | Pesan | Arti |
+|------|-------|------|
+| ROS → ESP32 | `T,<pesan>` | pesan uji koneksi (`./run.sh uji`); servo tidak bergerak |
+| ESP32 → ROS | `T,ESP32-S3 menerima pesan: <pesan>` | balasan pesan uji, buzzer bip singkat |
+| ROS → ESP32 | `C,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut target joint (derajat), 100 Hz saat robot berjalan |
+| ESP32 → ROS | `S,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut terukur dari ADC (derajat), 100 Hz |
+| ROS → ESP32 | `R` | minta nilai ADC mentah (kalibrasi) |
+| ESP32 → ROS | `R,<adc0>,<adc1>,<adc2>,<adc3>,<adc4>` | jawaban `R` |
 
-Selama 1,5 detik ESP32 dikirimi sudut **hasil ukurnya sendiri**, sehingga servo mulai bertenaga
-dan menahan posisinya. Perhatikan:
-- buzzer berbunyi **bip-BIP** (terhubung), lalu **biiiip** setelah perintah berhenti (terputus);
-- servo **tidak melompat**. Jika ada servo yang melompat, sudut hasil ADC belum sesuai dengan
-  sudut sebenarnya: perbaiki kalibrasi, `DIR`, atau `OFFSET` di firmware sebelum lanjut.
+Pesan `T` juga bisa dicoba manual: buka Serial Monitor (115200, akhir baris *Newline*), kirim
+`T,halo`, dan ESP32 membalas `T,ESP32-S3 menerima pesan: halo`.
 
-#### Tahap 3 — uji lewat ROS (servo ditahan di tempat)
+**Kalibrasi ADC**: buka Serial Monitor (115200), putar servo ke 0° lalu ke 180°, kirim `R`
+di masing-masing posisi, lalu isi angka yang dibalas ke `ADC_AT_0` dan `ADC_AT_180` di firmware.
+
+#### Tahap 2 — uji lewat ROS (servo ditahan di tempat)
 
 ```bash
 ./run.sh esp32 kosong                 # atau: ./run.sh esp32 kosong /dev/ttyACM1
@@ -499,7 +501,7 @@ ros2 topic echo --once /joint_states --field position        # sudut (radian) da
 Bandingkan pose robot di RViz dengan posisi lengan yang sebenarnya: keduanya harus sama. Jika
 berbeda, kalibrasi ADC atau `DIR` / `OFFSET` di firmware belum benar.
 
-#### Tahap 4 — gerakkan pelan
+#### Tahap 3 — gerakkan pelan
 
 ```bash
 ./run.sh esp32 slider                 # atau: ./run.sh esp32 slider /dev/ttyACM1
@@ -677,7 +679,9 @@ colcon build --symlink-install --cmake-args -DPython3_EXECUTABLE=/usr/bin/python
 
 ### Robot asli: `Tidak ada data dari ESP32` / `Gagal membuka /dev/ttyACM0`
 
-- Jalankan `./run.sh uji` (bagian 4.3): hasilnya menunjukkan bagian mana yang bermasalah.
+- Jalankan `./run.sh uji` (bagian 4.3): ESP32 harus membalas
+  `ESP32-S3 menerima pesan: ...`. Jika tidak, pesan yang muncul menunjukkan masalahnya.
+- `tidak membalas pesan uji` → firmware di ESP32 versi lama: upload firmware terbaru.
 - Cek port: `ls /dev/ttyACM* /dev/ttyUSB*`, lalu pakai nama yang muncul
   (`./run.sh esp32 slider /dev/ttyACM1`).
 - `Permission denied` → user belum masuk grup `dialout`:
