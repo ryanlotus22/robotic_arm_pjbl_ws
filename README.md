@@ -10,11 +10,12 @@ program perhitungan sendiri, serta dihitung forward/inverse kinematics-nya.
 0. [Cara Cepat: `run.sh`](#0-cara-cepat-runsh)
 1. [Struktur Paket](#1-struktur-paket)
 2. [Instalasi dan Build](#2-instalasi-dan-build) — termasuk versi ROS yang didukung
-3. [Membuka RViz Saja (Lihat Model)](#3-membuka-rviz-saja-lihat-model) — beda dengan bagian 4: [lihat tabel](#bagian-3-atau-bagian-4)
-4. [Menjalankan Simulasi + Teleop](#4-menjalankan-simulasi--teleop)
-5. [Kinematika (FK dan IK) dari Terminal](#5-kinematika-fk-dan-ik-dari-terminal)
-6. [Mengubah Program Kinematika](#6-mengubah-program-kinematika)
-7. [Masalah yang Sering Muncul](#7-masalah-yang-sering-muncul)
+3. [Uji Port ESP (Robot Asli)](#3-uji-port-esp-robot-asli) — cek ESP32-S3 sampai muncul CONNECT
+4. [Membuka RViz Saja (Lihat Model)](#4-membuka-rviz-saja-lihat-model) — beda dengan bagian 5: [lihat tabel](#bagian-4-atau-bagian-5)
+5. [Menjalankan Simulasi + Teleop](#5-menjalankan-simulasi--teleop)
+6. [Kinematika (FK dan IK) dari Terminal](#6-kinematika-fk-dan-ik-dari-terminal)
+7. [Mengubah Program Kinematika](#7-mengubah-program-kinematika)
+8. [Masalah yang Sering Muncul](#8-masalah-yang-sering-muncul)
 
 ---
 
@@ -35,13 +36,13 @@ cd ~/robotic_arm_pjbl_ws
 | `esp32` | robot asli lewat ESP32-S3 (`PORT` default `/dev/ttyACM0`) |
 | `model` | lihat model saja di RViz + slider joint (tanpa controller, tanpa PROGRAM) |
 | `build` | `colcon build` lalu selesai (perlu setelah menambah file baru) |
-| `uji` | uji koneksi ESP32-S3: ROS mengirim pesan, ESP32 membalas bahwa ia menerimanya: `./run.sh uji [PORT]` (lihat 4.3) |
+| `uji` | uji port ESP: muncul `CONNECT` jika ESP32-S3 terbaca dan membalas pesan; tanpa PORT dicari otomatis: `./run.sh uji [PORT]` (lihat bagian 3) |
 
 | PROGRAM | Arti |
 |---------|------|
 | `slider` (default) | teleop slider |
 | `keyboard` | teleop keyboard |
-| `program` | perhitungan Anda di [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), tanpa slider (lihat 4.2 C) |
+| `program` | perhitungan Anda di [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), tanpa slider (lihat 5.2 C) |
 | `kosong` | hanya robot; program dijalankan sendiri di terminal lain |
 
 Contoh:
@@ -51,13 +52,13 @@ Contoh:
 ./run.sh mock program              # uji perhitungan Anda di simulasi
 ./run.sh esp32 program             # robot asli menjalankan perhitungan Anda
 ./run.sh esp32 slider /dev/ttyACM1
-./run.sh uji                       # cek koneksi ESP32 sebelum menjalankan esp32
+./run.sh uji                       # uji port ESP (CONNECT) sebelum menjalankan esp32
 ```
 
 Tekan **Ctrl+C** untuk mematikan semuanya. Setelah program selesai, robot tetap hidup
 sampai Ctrl+C. Log robot (launch) disimpan di `log/run_launch.log`.
 
-Bagian 2–4 di bawah menjelaskan perintah manual yang dijalankan script ini.
+Bagian 2–5 di bawah menjelaskan perintah manual yang dijalankan script ini.
 
 ---
 
@@ -230,7 +231,7 @@ Agar tidak perlu mengetik ulang di setiap terminal, tambahkan ke `~/.bashrc`
 echo 'source ~/robotic_arm_pjbl_ws/install/setup.bash' >> ~/.bashrc
 ```
 
-### 2.7 Uji instalasi
+### 2.7 Uji instalasi (tanpa ESP32)
 
 ```bash
 cd ~/robotic_arm_pjbl_ws
@@ -240,18 +241,133 @@ cd ~/robotic_arm_pjbl_ws
 ```
 
 Jika ketiganya berjalan, instalasi berhasil. Untuk robot asli, colokkan ESP32 yang sudah
-diisi firmware, lalu `./run.sh esp32`.
+diisi firmware, lalu uji portnya dulu sampai muncul CONNECT (bagian 3) sebelum `./run.sh esp32`.
 
 | Masalah saat instalasi | Solusi |
 |------------------------|--------|
 | `Unable to locate package ros-jazzy-...` | Ubuntu bukan 24.04, atau langkah 2.2 nomor 2 terlewat |
 | `git clone` meminta password / *Repository not found* | belum `gh auth login`, atau undangan kolaborator belum diterima |
-| `No module named 'catkin_pkg'` saat build | pakai `./run.sh build` (lihat bagian 7) |
+| `No module named 'catkin_pkg'` saat build | pakai `./run.sh build` (lihat bagian 8) |
 | `Permission denied: /dev/ttyACM0` | langkah 2.4 nomor 4 belum dilakukan, atau belum logout-login |
 
 ---
 
-## Bagian 3 atau Bagian 4?
+## 3. Uji Port ESP (Robot Asli)
+
+Bagian ini **bukan** bagian instalasi. Uji instalasi (2.7) memeriksa ROS dan simulasi di
+laptop dan cukup dilakukan sekali. Uji port ESP memeriksa sambungan laptop ke ESP32-S3 dan
+dilakukan **setiap kali memakai robot asli**.
+
+|                 | Uji instalasi (2.7)                              | Uji port ESP (bagian ini)                    |
+|-----------------|--------------------------------------------------|----------------------------------------------|
+| Yang diuji      | ROS 2, build workspace, RViz, simulasi           | kabel USB, port, firmware ESP32-S3           |
+| Butuh ESP32?    | tidak                                            | ya, tercolok ke port berlabel **USB**        |
+| Perintah        | `./run.sh model`, `./run.sh`, `./run.sh mock program` | `./run.sh uji`                          |
+| Berhasil jika   | RViz terbuka dan robot simulasi bergerak         | muncul pesan **CONNECT**                     |
+| Kapan           | sekali, setelah instalasi atau `git pull`        | setiap memakai robot asli, setelah upload firmware, ganti kabel, atau pindah laptop |
+| Servo bergerak? | tidak ada servo                                  | tidak                                        |
+
+Urutan memakai robot asli:
+```
+3.1  ./run.sh uji            → muncul CONNECT                 (servo tidak bergerak)
+3.4  ./run.sh esp32 kosong   → plugin ROS + controller        (servo ditahan di tempat)
+3.5  ./run.sh esp32          → gerakkan pelan dengan slider   (servo bergerak)
+```
+
+### 3.1 Menjalankan uji port
+
+**Matikan ROS dan tutup Serial Monitor dulu**: port ESP32 hanya bisa dipakai satu program.
+
+```bash
+./run.sh uji                    # cari port ESP otomatis (/dev/ttyACM* dan /dev/ttyUSB*)
+./run.sh uji /dev/ttyACM1       # uji satu port tertentu
+```
+atau tanpa script: `ros2 run robotic_arm_pjbl_control uji_esp32 [--port /dev/ttyACM1]`.
+
+ROS mengirim pesan `T,Halo ESP32 dari ROS 2` ke port tersebut. ESP32 membalas bahwa pesannya
+diterima dan buzzer berbunyi bip singkat. Servo tidak bergerak.
+
+Contoh hasil **berhasil**:
+```
+Uji port /dev/ttyACM1
+  Port terbaca
+  ROS 2 -> ESP32 : Halo ESP32 dari ROS 2
+  ESP32 -> ROS 2 : ESP32-S3 menerima pesan: Halo ESP32 dari ROS 2
+
+CONNECT: ESP32-S3 terhubung di /dev/ttyACM1
+Jalankan robot: ./run.sh esp32 slider /dev/ttyACM1
+```
+
+Contoh hasil **gagal** (port salah / ESP32 belum dicolok):
+```
+Uji port /dev/ttyACM0
+  Port /dev/ttyACM0 tidak ditemukan.
+  Colokkan ESP32 ke port "USB", lalu cek: ls /dev/ttyACM* /dev/ttyUSB*
+
+TIDAK CONNECT: ESP32-S3 belum terhubung, perbaiki sesuai petunjuk di atas.
+```
+
+### 3.2 Jika TIDAK CONNECT
+
+| Pesan jika gagal | Penyebab dan solusi |
+|------------------|---------------------|
+| `Tidak ada port USB ESP` / `Port ... tidak ditemukan` | kabel belum dicolok / salah port: cek `ls /dev/ttyACM*`, colokkan ke port berlabel **USB** |
+| `Tidak punya izin membuka ...` | tambahkan grup `dialout` (bagian 2.4 nomor 4) |
+| `Port sedang dipakai program lain` | matikan ROS (Ctrl+C) atau tutup Serial Monitor |
+| `ESP32 mengirim data sudut, tetapi tidak membalas pesan uji` | firmware versi lama: upload firmware terbaru |
+| `Tidak ada balasan dari ESP32` | firmware belum di-upload, salah port, atau *USB CDC On Boot* belum aktif |
+
+### 3.3 Firmware dan pesan USB
+
+**Firmware harus versi terbaru.** Balasan pesan uji baru ada di firmware yang mengenal
+pesan `T`. Jika ESP32 diprogram ulang (dari Linux maupun Windows) dengan firmware lama, ROS
+tetap bisa menggerakkan robot, tetapi `./run.sh uji` akan menampilkan
+`ESP32 mengirim data sudut, tetapi tidak membalas pesan uji`.
+
+Pesan yang lewat USB (115200 baud, satu pesan per baris):
+
+| Arah | Pesan | Arti |
+|------|-------|------|
+| ROS → ESP32 | `T,<pesan>` | pesan uji port (`./run.sh uji`); servo tidak bergerak |
+| ESP32 → ROS | `T,ESP32-S3 menerima pesan: <pesan>` | balasan pesan uji, buzzer bip singkat |
+| ROS → ESP32 | `C,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut target joint (derajat), 100 Hz saat robot berjalan |
+| ESP32 → ROS | `S,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut terukur dari ADC (derajat), 100 Hz |
+| ROS → ESP32 | `R` | minta nilai ADC mentah (kalibrasi) |
+| ESP32 → ROS | `R,<adc0>,<adc1>,<adc2>,<adc3>,<adc4>` | jawaban `R` |
+
+Pesan `T` juga bisa dicoba manual: buka Serial Monitor (115200, akhir baris *Newline*), kirim
+`T,halo`, dan ESP32 membalas `T,ESP32-S3 menerima pesan: halo`.
+
+**Kalibrasi ADC**: buka Serial Monitor (115200), putar servo ke 0° lalu ke 180°, kirim `R`
+di masing-masing posisi, lalu isi angka yang dibalas ke `ADC_AT_0` dan `ADC_AT_180` di firmware.
+
+### 3.4 Setelah CONNECT: uji lewat ROS (servo ditahan di tempat)
+
+```bash
+./run.sh esp32 kosong                 # atau: ./run.sh esp32 kosong /dev/ttyACM1
+```
+Robot dijalankan tanpa teleop. Harus muncul `>> Menunggu arm_controller siap ... siap`, dan
+di `log/run_launch.log` ada baris `ESP32 terhubung di /dev/ttyACM...`. Di terminal lain:
+```bash
+source ~/robotic_arm_pjbl_ws/install/setup.bash
+ros2 topic hz /joint_states                                  # sekitar 100 Hz
+ros2 topic echo --once /joint_states --field position        # sudut (radian) dari ADC
+```
+Bandingkan pose robot di RViz dengan posisi lengan yang sebenarnya: keduanya harus sama. Jika
+berbeda, kalibrasi ADC atau `DIR` / `OFFSET` di firmware belum benar.
+
+### 3.5 Setelah itu: gerakkan pelan
+
+```bash
+./run.sh esp32 slider                 # atau: ./run.sh esp32 slider /dev/ttyACM1
+```
+Geser satu slider sedikit demi sedikit dan pastikan arah gerak servo sama dengan RViz. Untuk
+gerak lebih pelan, jalankan teleop manual dengan `--ros-args -p max_speed:=0.5` (lihat 5.2).
+Setelah semua arah benar, baru jalankan program perhitungan (`./run.sh esp32 program`).
+
+---
+
+## Bagian 4 atau Bagian 5?
 
 Keduanya sama-sama membuka RViz, tetapi tujuannya berbeda. **Pilih salah satu, jangan
 dijalankan bersamaan**: keduanya mengirim posisi joint, sehingga robot di RViz akan
@@ -269,17 +385,17 @@ berkedip/melompat.
 | Dipakai untuk | cek URDF, ukuran link, arah sumbu joint | uji teleop, perhitungan, robot asli |
 
 Ada dua slider yang berbeda:
-- **Slider joint bawaan** (*Joint State Publisher GUI*, bagian 3): hanya mengubah tampilan RViz.
-- **Teleop slider** (`teleop_slider`, bagian 4.2): mengirim perintah ke controller, jadi
+- **Slider joint bawaan** (*Joint State Publisher GUI*, bagian 4): hanya mengubah tampilan RViz.
+- **Teleop slider** (`teleop_slider`, bagian 5.2): mengirim perintah ke controller, jadi
   bisa menggerakkan robot simulasi maupun robot asli.
 
 ---
 
-## 3. Membuka RViz Saja (Lihat Model)
+## 4. Membuka RViz Saja (Lihat Model)
 
 Untuk **melihat** model robot dan memutar joint-nya dengan slider joint bawaan. Tidak perlu
 menjalankan simulasi lebih dulu, dan tidak ada controller, sehingga teleop, program
-perhitungan, dan ESP32 **tidak bisa** dipakai di sini (pakai bagian 4).
+perhitungan, dan ESP32 **tidak bisa** dipakai di sini (pakai bagian 5).
 
 ```bash
 ./run.sh model
@@ -300,14 +416,14 @@ slider), karena itu robot langsung tampil tanpa pesan *No transform*.
 
 ---
 
-## 4. Menjalankan Simulasi + Teleop
+## 5. Menjalankan Simulasi + Teleop
 
 Untuk **menjalankan** robot: simulasi (mock atau Gazebo) atau robot asli (ESP32-S3), lalu
 menggerakkannya dengan teleop atau program perhitungan. Semuanya membutuhkan
-`arm_controller` (ros2_control), jadi jalankan robotnya lebih dulu (4.1), lalu teleop di
-terminal lain (4.2). Dengan `./run.sh`, keduanya cukup satu perintah (bagian 0).
+`arm_controller` (ros2_control), jadi jalankan robotnya lebih dulu (5.1), lalu teleop di
+terminal lain (5.2). Dengan `./run.sh`, keduanya cukup satu perintah (bagian 0).
 
-### 4.1 Terminal 1 — jalankan robot (RViz ikut terbuka)
+### 5.1 Terminal 1 — jalankan robot (RViz ikut terbuka)
 
 Pilih salah satu:
 
@@ -328,8 +444,8 @@ dan tercolok USB)
 ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true serial_port:=/dev/ttyACM0
 ```
 Log `ESP32 terhubung di /dev/ttyACM0` menandakan koneksi berhasil. Cek nama port dengan
-`ls /dev/ttyACM* /dev/ttyUSB*`. Sebelum menjalankan robot asli, **uji koneksinya dulu**
-dengan `./run.sh uji` (lihat 4.3).
+`ls /dev/ttyACM* /dev/ttyUSB*`. Sebelum menjalankan robot asli, **uji portnya dulu**
+dengan `./run.sh uji` sampai muncul CONNECT (lihat bagian 3).
 
 Argumen `bringup.launch.py`:
 
@@ -343,7 +459,7 @@ Argumen `bringup.launch.py`:
 
 Contoh mock tanpa RViz: `ros2 launch robotic_arm_pjbl_bringup bringup.launch.py rviz:=false`
 
-### 4.2 Terminal 2 — teleop
+### 5.2 Terminal 2 — teleop
 
 Buka **terminal baru** (robot di terminal 1 tetap dibiarkan berjalan), lalu
 **source dulu** workspace di terminal ini (lihat 2.6):
@@ -425,99 +541,14 @@ langsung ke daftar. Waktu per titik diatur lewat `SEGMENT_S` (default 3 detik).
 
 Uji dulu di simulasi (`mock`), baru di robot asli (`esp32`): perhitungannya tidak perlu diubah.
 
-### 4.3 Uji koneksi ESP32-S3
-
-Lakukan berurutan setiap kali memakai robot asli, terutama setelah upload firmware, ganti
-kabel, atau pindah laptop. Lanjut ke tahap berikutnya hanya jika tahap sebelumnya lulus.
-
-```
-Tahap 1: ./run.sh uji          → ROS mengirim pesan, ESP32 membalas    (servo tidak bergerak)
-Tahap 2: ./run.sh esp32 kosong → plugin ROS + controller              (servo ditahan di tempat)
-Tahap 3: ./run.sh esp32        → gerakkan pelan dengan teleop slider   (servo bergerak)
-```
-
-**Matikan ROS dan tutup Serial Monitor dulu**: port ESP32 hanya bisa dipakai satu program.
-
-#### Tahap 1 — uji pesan (servo tidak bergerak)
-
-```bash
-./run.sh uji                    # port /dev/ttyACM0
-./run.sh uji /dev/ttyACM1       # port lain
-```
-atau tanpa script: `ros2 run robotic_arm_pjbl_control uji_esp32 --port /dev/ttyACM0`.
-
-ROS mengirim pesan `T,Halo ESP32 dari ROS 2` lewat USB. ESP32 membalas bahwa pesannya
-diterima, dan buzzer berbunyi bip singkat. Contoh hasil yang lulus:
-```
-Port /dev/ttyACM1 terbaca.
-ROS 2 -> ESP32 : Halo ESP32 dari ROS 2
-ESP32 -> ROS 2 : ESP32-S3 menerima pesan: Halo ESP32 dari ROS 2
-
-Hasil: ESP32 terhubung. Jalankan robot: ./run.sh esp32 slider /dev/ttyACM1
-```
-
-| Pesan jika gagal | Penyebab dan solusi |
-|------------------|---------------------|
-| `Port ... tidak ditemukan` | kabel belum dicolok / salah port: cek `ls /dev/ttyACM*`, colokkan ke port berlabel **USB** |
-| `Tidak punya izin membuka ...` | tambahkan grup `dialout` (2.4) |
-| `Port ... sedang dipakai program lain` | matikan ROS (Ctrl+C) atau tutup Serial Monitor |
-| `ESP32 mengirim data sudut, tetapi tidak membalas pesan uji` | firmware versi lama: upload firmware terbaru |
-| `Tidak ada balasan dari ESP32` | firmware belum di-upload, salah port, atau *USB CDC On Boot* belum aktif |
-
-**Firmware harus versi terbaru.** Balasan pesan uji baru ada di firmware yang mengenal
-pesan `T`. Jika ESP32 diprogram ulang (dari Linux maupun Windows) dengan firmware lama, ROS
-tetap bisa menggerakkan robot, tetapi `./run.sh uji` akan menampilkan
-`ESP32 mengirim data sudut, tetapi tidak membalas pesan uji`.
-
-Pesan yang lewat USB (115200 baud, satu pesan per baris):
-
-| Arah | Pesan | Arti |
-|------|-------|------|
-| ROS → ESP32 | `T,<pesan>` | pesan uji koneksi (`./run.sh uji`); servo tidak bergerak |
-| ESP32 → ROS | `T,ESP32-S3 menerima pesan: <pesan>` | balasan pesan uji, buzzer bip singkat |
-| ROS → ESP32 | `C,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut target joint (derajat), 100 Hz saat robot berjalan |
-| ESP32 → ROS | `S,<base>,<shoulder>,<elbow>,<wrist>,<gripper>` | sudut terukur dari ADC (derajat), 100 Hz |
-| ROS → ESP32 | `R` | minta nilai ADC mentah (kalibrasi) |
-| ESP32 → ROS | `R,<adc0>,<adc1>,<adc2>,<adc3>,<adc4>` | jawaban `R` |
-
-Pesan `T` juga bisa dicoba manual: buka Serial Monitor (115200, akhir baris *Newline*), kirim
-`T,halo`, dan ESP32 membalas `T,ESP32-S3 menerima pesan: halo`.
-
-**Kalibrasi ADC**: buka Serial Monitor (115200), putar servo ke 0° lalu ke 180°, kirim `R`
-di masing-masing posisi, lalu isi angka yang dibalas ke `ADC_AT_0` dan `ADC_AT_180` di firmware.
-
-#### Tahap 2 — uji lewat ROS (servo ditahan di tempat)
-
-```bash
-./run.sh esp32 kosong                 # atau: ./run.sh esp32 kosong /dev/ttyACM1
-```
-Robot dijalankan tanpa teleop. Harus muncul `>> Menunggu arm_controller siap ... siap`, dan
-di `log/run_launch.log` ada baris `ESP32 terhubung di /dev/ttyACM...`. Di terminal lain:
-```bash
-source ~/robotic_arm_pjbl_ws/install/setup.bash
-ros2 topic hz /joint_states                                  # sekitar 100 Hz
-ros2 topic echo --once /joint_states --field position        # sudut (radian) dari ADC
-```
-Bandingkan pose robot di RViz dengan posisi lengan yang sebenarnya: keduanya harus sama. Jika
-berbeda, kalibrasi ADC atau `DIR` / `OFFSET` di firmware belum benar.
-
-#### Tahap 3 — gerakkan pelan
-
-```bash
-./run.sh esp32 slider                 # atau: ./run.sh esp32 slider /dev/ttyACM1
-```
-Geser satu slider sedikit demi sedikit dan pastikan arah gerak servo sama dengan RViz. Untuk
-gerak lebih pelan, jalankan teleop manual dengan `--ros-args -p max_speed:=0.5` (lihat 4.2).
-Setelah semua arah benar, baru jalankan program perhitungan (`./run.sh esp32 program`).
-
 ---
 
-## 5. Kinematika (FK dan IK) dari Terminal
+## 6. Kinematika (FK dan IK) dari Terminal
 
 Perintah ini **tidak** membutuhkan simulasi berjalan, cukup workspace sudah di-source.
 Satuan input: sudut dalam **derajat**, posisi dalam **meter** (frame `base_link`).
 
-### 5.1 Forward kinematics (sudut → posisi TCP)
+### 6.1 Forward kinematics (sudut → posisi TCP)
 
 ```bash
 ros2 run robotic_arm_pjbl_kinematics fk 90 45 45 45
@@ -534,7 +565,7 @@ Tambahkan `--chain` untuk menampilkan posisi dan sumbu setiap joint yang dibaca 
 ros2 run robotic_arm_pjbl_kinematics fk --chain
 ```
 
-### 5.2 Inverse kinematics (posisi TCP → sudut)
+### 6.2 Inverse kinematics (posisi TCP → sudut)
 
 ```bash
 ros2 run robotic_arm_pjbl_kinematics ik -0.1666 0.0018 0.3883
@@ -559,7 +590,7 @@ ros2 run robotic_arm_pjbl_kinematics ik -0.1666 0.0018 0.3883 --seed 90 40 40 40
 Jika hasilnya `GAGAL`, target berada di luar jangkauan atau butuh sudut di luar batas
 0°–180°. Program tetap menampilkan solusi terdekat.
 
-### 5.3 Memakai dari Python
+### 6.3 Memakai dari Python
 
 ```python
 import numpy as np
@@ -577,7 +608,7 @@ if hasil.success:
 
 ---
 
-## 6. Mengubah Program Kinematika
+## 7. Mengubah Program Kinematika
 
 Semua file ada di
 [src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/](src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/).
@@ -622,7 +653,7 @@ colcon test-result --verbose
 
 ---
 
-## 7. Masalah yang Sering Muncul
+## 8. Masalah yang Sering Muncul
 
 ### RViz / slider langsung mati saat dijalankan dari terminal VS Code
 
@@ -652,7 +683,7 @@ variabel lingkungan snap ke terminal. Solusi:
 
 ### Teleop berjalan tetapi robot tidak bergerak
 
-- Pastikan simulasi (bagian 4.1) berjalan, bukan `display.launch.py`.
+- Pastikan simulasi (bagian 5.1) berjalan, bukan `display.launch.py`.
 - Cek controller aktif: `ros2 topic list | grep arm_controller`
 - Pastikan hanya satu teleop yang berjalan.
 
@@ -679,8 +710,8 @@ colcon build --symlink-install --cmake-args -DPython3_EXECUTABLE=/usr/bin/python
 
 ### Robot asli: `Tidak ada data dari ESP32` / `Gagal membuka /dev/ttyACM0`
 
-- Jalankan `./run.sh uji` (bagian 4.3): ESP32 harus membalas
-  `ESP32-S3 menerima pesan: ...`. Jika tidak, pesan yang muncul menunjukkan masalahnya.
+- Jalankan `./run.sh uji` (bagian 3): harus muncul `CONNECT: ESP32-S3 terhubung di ...`.
+  Jika `TIDAK CONNECT`, pesan di atasnya menunjukkan masalahnya.
 - `tidak membalas pesan uji` → firmware di ESP32 versi lama: upload firmware terbaru.
 - Cek port: `ls /dev/ttyACM* /dev/ttyUSB*`, lalu pakai nama yang muncul
   (`./run.sh esp32 slider /dev/ttyACM1`).

@@ -58,11 +58,11 @@ def fast(monkeypatch):
     monkeypatch.setattr(uji_esp32, 'RESEND_S', 0.2)
 
 
-def run_with(fake):
+def run_with(fake, port=''):
     lines = []
     fake.start()
     try:
-        ok = run_tests(fake.port, out=lines.append)
+        ok = run_tests(fake.port if port == '' else port, out=lines.append)
     finally:
         fake.close()
     return ok, '\n'.join(lines)
@@ -75,21 +75,38 @@ def test_parse_reply():
 
 def test_port_not_found():
     lines = []
-    assert not run_tests('/dev/tidak_ada_esp32', out=lines.append)
-    assert 'tidak ditemukan' in '\n'.join(lines)
+    assert run_tests('/dev/tidak_ada_esp32', out=lines.append) is None
+    text = '\n'.join(lines)
+    assert 'tidak ditemukan' in text and 'TIDAK CONNECT' in text
 
 
-def test_esp32_replies():
+def test_esp32_replies_connect():
     ok, text = run_with(FakeEsp32())
     assert ok, text
-    assert 'terbaca' in text
+    assert 'Port terbaca' in text
     assert 'ESP32 -> ROS 2 : ESP32-S3 menerima pesan: ' + uji_esp32.PESAN_UJI in text
+    assert 'CONNECT: ESP32-S3 terhubung di' in text
+
+
+def test_auto_find_port(monkeypatch):
+    fake = FakeEsp32()
+    monkeypatch.setattr(uji_esp32, 'find_ports', lambda: ['/dev/tidak_ada_esp32', fake.port])
+    ok, text = run_with(fake, port=None)
+    assert ok == fake.port, text
+    assert 'CONNECT: ESP32-S3 terhubung di ' + fake.port in text
+
+
+def test_no_usb_port(monkeypatch):
+    monkeypatch.setattr(uji_esp32, 'find_ports', lambda: [])
+    lines = []
+    assert run_tests(None, out=lines.append) is None
+    assert 'Tidak ada port USB ESP' in '\n'.join(lines)
 
 
 def test_old_firmware_without_reply():
     ok, text = run_with(FakeEsp32(answer_test=False))
     assert not ok
-    assert 'tidak membalas pesan uji' in text
+    assert 'tidak membalas pesan uji' in text and 'TIDAK CONNECT' in text
 
 
 def test_no_data_fails():

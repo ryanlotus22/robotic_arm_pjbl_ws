@@ -1,15 +1,16 @@
 """
-Uji koneksi ESP32-S3 berupa pesan, tanpa menjalankan robot (ros2_control).
+Uji port ESP: cari port USB ESP32-S3 lalu tampilkan CONNECT jika ESP32 membalas.
 
 ROS mengirim pesan "T,<pesan>" lewat USB, ESP32 membalas
 "T,ESP32-S3 menerima pesan: <pesan>" (dan buzzer bip singkat). Servo tidak bergerak.
 
 Jalankan saat ROS TIDAK sedang memakai port ESP32:
-    ros2 run robotic_arm_pjbl_control uji_esp32                    # port /dev/ttyACM0
+    ros2 run robotic_arm_pjbl_control uji_esp32                    # cari port otomatis
     ros2 run robotic_arm_pjbl_control uji_esp32 --port /dev/ttyACM1
 """
 
 import argparse
+import glob
 import os
 import select
 import sys
@@ -20,6 +21,11 @@ import tty
 PESAN_UJI = 'Halo ESP32 dari ROS 2'
 REPLY_TIMEOUT_S = 3.0   # board bisa reset saat port dibuka
 RESEND_S = 0.5          # kirim ulang pesan jika belum dibalas
+
+
+def find_ports():
+    """Semua port USB serial yang mungkin ESP32 (ttyACM: USB bawaan, ttyUSB: CH340/CP210x)."""
+    return sorted(glob.glob('/dev/ttyACM*')) + sorted(glob.glob('/dev/ttyUSB*'))
 
 
 def parse_reply(line):
@@ -88,32 +94,33 @@ class SerialLine:
         os.close(self.fd)
 
 
-def run_tests(port, out=print):
-    """Kirim pesan uji ke ESP32 dan tampilkan balasannya; True jika ESP32 membalas."""
+def check_port(port, out=print):
+    """Kirim pesan uji ke satu port; True jika ESP32 membalas (CONNECT)."""
+    out(f'Uji port {port}')
     if not os.path.exists(port):
-        out(f'Port {port} tidak ditemukan.')
-        out('Colokkan ESP32 ke port "USB", lalu cek: ls /dev/ttyACM* /dev/ttyUSB*')
+        out(f'  Port {port} tidak ditemukan.')
+        out('  Colokkan ESP32 ke port "USB", lalu cek: ls /dev/ttyACM* /dev/ttyUSB*')
         return False
     if not os.access(port, os.R_OK | os.W_OK):
-        out(f'Tidak punya izin membuka {port}.')
-        out('Jalankan: sudo usermod -aG dialout $USER  lalu logout dan login lagi')
+        out(f'  Tidak punya izin membuka {port}.')
+        out('  Jalankan: sudo usermod -aG dialout $USER  lalu logout dan login lagi')
         return False
     users = port_users(port)
     if users:
         names = ', '.join(f'{name} (pid {pid})' for pid, name in users)
-        out(f'Port {port} sedang dipakai program lain: {names}')
-        out('Matikan dulu ROS (Ctrl+C) atau tutup Serial Monitor, lalu ulangi.')
+        out(f'  Port sedang dipakai program lain: {names}')
+        out('  Matikan dulu ROS (Ctrl+C) atau tutup Serial Monitor, lalu ulangi.')
         return False
     try:
         serial = SerialLine(port)
     except OSError as e:
-        out(f'Gagal membuka {port}: {e.strerror}')
+        out(f'  Gagal membuka {port}: {e.strerror}')
         return False
-    out(f'Port {port} terbaca.')
+    out('  Port terbaca')
 
     reply, got_state = None, False
     try:
-        out(f'ROS 2 -> ESP32 : {PESAN_UJI}')
+        out(f'  ROS 2 -> ESP32 : {PESAN_UJI}')
         end = time.monotonic() + REPLY_TIMEOUT_S
         next_send = 0.0
         while reply is None and time.monotonic() < end:
@@ -125,34 +132,50 @@ def run_tests(port, out=print):
                 got_state = got_state or is_state(line)
                 reply = parse_reply(line)
     except OSError as e:
-        out(f'Koneksi terputus: {e.strerror}')
+        out(f'  Koneksi terputus: {e.strerror}')
         return False
     finally:
         serial.close()
 
     if reply is not None:
-        out(f'ESP32 -> ROS 2 : {reply}')
+        out(f'  ESP32 -> ROS 2 : {reply}')
         return True
     if got_state:
-        out('ESP32 mengirim data sudut, tetapi tidak membalas pesan uji.')
-        out('Upload firmware terbaru (yang mengenal pesan "T") ke ESP32.')
+        out('  ESP32 mengirim data sudut, tetapi tidak membalas pesan uji.')
+        out('  Upload firmware terbaru (yang mengenal pesan "T") ke ESP32.')
     else:
-        out(f'Tidak ada balasan dari ESP32 dalam {REPLY_TIMEOUT_S:.0f} detik.')
-        out('Firmware belum di-upload, salah port (pakai port "USB"), atau '
+        out(f'  Tidak ada balasan dari ESP32 dalam {REPLY_TIMEOUT_S:.0f} detik.')
+        out('  Firmware belum di-upload, salah port (pakai port "USB"), atau '
             'USB CDC On Boot belum aktif.')
     return False
 
 
+def run_tests(port=None, out=print):
+    """Uji port (atau semua port USB jika port None); kembalikan port yang CONNECT atau None."""
+    ports = [port] if port else find_ports()
+    if not ports:
+        out('Tidak ada port USB ESP (/dev/ttyACM* atau /dev/ttyUSB*).')
+        out('Colokkan ESP32-S3 ke port berlabel "USB", lalu ulangi.')
+    for p in ports:
+        if check_port(p, out):
+            out('')
+            out(f'CONNECT: ESP32-S3 terhubung di {p}')
+            return p
+        out('')
+    out('TIDAK CONNECT: ESP32-S3 belum terhubung, perbaiki sesuai petunjuk di atas.')
+    return None
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Uji koneksi ESP32-S3 Robotic Arm PjBL')
-    parser.add_argument('--port', default='/dev/ttyACM0', help='port USB ESP32-S3')
+    parser = argparse.ArgumentParser(description='Uji port ESP32-S3 Robotic Arm PjBL')
+    parser.add_argument('--port', help='port USB ESP32-S3 (default: cari otomatis)')
     args = parser.parse_args(argv)
-    if run_tests(args.port):
-        port = '' if args.port == '/dev/ttyACM0' else f' slider {args.port}'
-        print(f'\nHasil: ESP32 terhubung. Jalankan robot: ./run.sh esp32{port}')
-        return 0
-    print('\nHasil: ESP32 belum terhubung, perbaiki dulu sesuai petunjuk di atas.')
-    return 1
+    port = run_tests(args.port)
+    if port is None:
+        return 1
+    extra = '' if port == '/dev/ttyACM0' else f' slider {port}'
+    print(f'Jalankan robot: ./run.sh esp32{extra}')
+    return 0
 
 
 if __name__ == '__main__':

@@ -8,8 +8,8 @@
 #            esp32   robot asli lewat ESP32-S3
 #            model   lihat model saja di RViz + slider joint (tanpa controller)
 #            build   colcon build workspace lalu selesai
-#            uji     uji koneksi ESP32-S3: kirim pesan, ESP32 membalas bahwa ia menerimanya
-#                    ./run.sh uji [PORT]   (servo tidak bergerak)
+#            uji     uji port ESP: kirim pesan ke ESP32-S3, muncul CONNECT jika dibalas
+#                    ./run.sh uji [PORT]   (tanpa PORT: cari otomatis; servo tidak bergerak)
 #   PROGRAM  slider    teleop slider (default)
 #            keyboard  teleop keyboard
 #            program   perhitungan Anda di send_trajectory.py (tanpa slider)
@@ -20,7 +20,7 @@
 #   ./run.sh                          simulasi + slider
 #   ./run.sh esp32 program            robot asli menjalankan perhitungan Anda
 #   ./run.sh esp32 slider /dev/ttyACM1
-#   ./run.sh uji                      cek koneksi ESP32 sebelum menjalankan esp32
+#   ./run.sh uji                      uji port ESP (CONNECT) sebelum menjalankan esp32
 #
 # Tekan Ctrl+C untuk mematikan semuanya.
 
@@ -64,12 +64,13 @@ source "$WS/install/setup.bash"
 
 # --- Uji koneksi ESP32-S3 saja (tanpa menjalankan robot)
 if [ "$MODE" = "uji" ]; then
-  UJI_PORT=${2:-/dev/ttyACM0}
+  UJI_ARGS=()
+  [ -n "$2" ] && UJI_ARGS=(--port "$2")   # tanpa PORT: semua /dev/ttyACM* dan /dev/ttyUSB* dicoba
   # build dulu jika alat uji belum terpasang (misalnya setelah git pull)
   if ! ros2 pkg executables robotic_arm_pjbl_control | grep -q uji_esp32; then
     build; source "$WS/install/setup.bash"
   fi
-  exec ros2 run robotic_arm_pjbl_control uji_esp32 --port "$UJI_PORT"
+  exec ros2 run robotic_arm_pjbl_control uji_esp32 "${UJI_ARGS[@]}"
 fi
 
 # --- 3. Pilih launch sesuai MODE
