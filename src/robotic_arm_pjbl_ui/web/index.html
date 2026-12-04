@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel Operator · Robotic Arm PjBL</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 32 32"><path d="M6 27h20" /><path d="M10 27v-3.5a2.5 2.5 0 0 1 2.5-2.5h7a2.5 2.5 0 0 1 2.5 2.5V27" /><circle cx="16" cy="18" r="2.4" /><path d="M16 15.6 11.5 8.4" /><circle cx="10.6" cy="7" r="2.1" /><path d="M12.6 6.4 21 5" /><path d="M21 5l2.6 3.2M21 5l3.4-1.6" /></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z" /><path d="M9 9h6v6H9z" /></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5zM18 5v14" /></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7" /></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6" /></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6" /></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z" /><path d="M8 4v5h7V4M8 20v-6h8v6" /></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4" /></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14" /></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" /></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M7.2 6.2a7 7 0 1 0 9.6 0" /></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21" /></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 18c3-9 9-12 14-12" /><path d="M14 4.5L19 6l-1.5 5" /></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M7 4v8a5 5 0 0 0 10 0V4" /><path d="M10 4v7M14 4v7M12 17v4" /></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5" /></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z" /><path d="M3 14l9 5 9-5" /></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="6" r="2.2" /><path d="M8 18h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></symbol>
+    <symbol id="i-axes" viewBox="0 0 24 24"><path d="M5 19V5M5 19h14M5 19l9-9" /></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" aria-hidden="true"><use href="#i-logo" /></svg>
+      <div class="brand-text"><strong>Robotic Arm PjBL</strong><span>Panel Operator · Digital Twin</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="chip-conn" title="Koneksi browser ke server panel"><i class="dot"></i><span class="chip-text">Panel</span></span>
+      <span class="chip" id="chip-robot" title="Keadaan robot dan arm_controller"><i class="dot"></i><span class="chip-text">Robot</span></span>
+      <span class="chip chip-mode" id="chip-mode" title="Robot yang sedang dikendalikan">—</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="seg seg-mode" id="exec-mode" role="radiogroup" aria-label="Cara mengirim perintah">
+      <button type="button" role="radio" data-mode="preview" title="Pratinjau: kontrol hanya menggerakkan target (bayangan biru) di digital twin. Robot bergerak setelah tombol Jalankan ditekan.">Pratinjau</button>
+      <button type="button" role="radio" data-mode="live" title="Langsung: setiap perubahan kontrol langsung dikirim ke robot.">Langsung</button>
+    </div>
+    <label class="speed" title="Kecepatan joint maksimum untuk semua gerak dari panel">
+      <span>Kecepatan</span>
+      <input type="range" id="speed" min="10" max="225" step="5" value="90">
+      <output id="speed-out">90°/s</output>
+    </label>
+    <button type="button" class="btn-stop" id="btn-stop" title="Hentikan semua gerak (Spasi atau Esc)">
+      <svg aria-hidden="true"><use href="#i-stop" /></svg><span>STOP</span><kbd>Spasi</kbd>
+    </button>
+  </header>
+
+  <main class="layout">
+    <!-- ============================== KIRI: KONTROL ============================== -->
+    <section class="panel panel-left" aria-label="Kontrol robot">
+      <div class="tabs" role="tablist" data-group="left">
+        <button type="button" role="tab" data-tab="joint">Joint</button>
+        <button type="button" role="tab" data-tab="xyz">XYZ · IK</button>
+      </div>
+      <div class="panel-body">
+        <div class="tabpane" data-pane="joint">
+          <p class="hint">Atur sudut tiap servo. Tombol <kbd>−</kbd>/<kbd>+</kbd> menggeser sebesar langkah jog.</p>
+          <div id="joint-rows" class="joint-rows"></div>
+        </div>
+
+        <div class="tabpane" data-pane="xyz" hidden>
+          <p class="hint">Tentukan posisi ujung gripper (TCP, mm terhadap <code>base_link</code>). Sudut joint dihitung dengan inverse kinematics.</p>
+          <div class="xyz-grid">
+            <label class="axis-x"><span>X</span><input type="number" id="ik-x" step="1"></label>
+            <label class="axis-y"><span>Y</span><input type="number" id="ik-y" step="1"></label>
+            <label class="axis-z"><span>Z</span><input type="number" id="ik-z" step="1"></label>
+          </div>
+          <div class="field-row">
+            <label class="inline-field"><span>Pitch</span><input type="number" id="ik-pitch" step="1" placeholder="bebas"><em>°</em></label>
+            <label class="check" title="Pitch dijaga tetap saat X/Y/Z digeser (tombol p)"><input type="checkbox" id="ik-lock"><span>Kunci pitch</span></label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="ik-from-target" title="Isi X Y Z dan pitch dari TCP target sekarang"><svg><use href="#i-target" /></svg>Dari target</button>
+            <button type="button" class="btn btn-sm btn-primary" id="ik-solve"><svg><use href="#i-check" /></svg>Hitung IK</button>
+          </div>
+          <div class="ik-result" id="ik-result" hidden></div>
+
+          <h4 class="sub">Jog TCP</h4>
+          <div class="jog-grid">
+            <div class="jog-pair axis-x"><button type="button" class="btn btn-jog" data-jog="x" data-dir="-1">X−</button><button type="button" class="btn btn-jog" data-jog="x" data-dir="1">X+</button></div>
+            <div class="jog-pair axis-y"><button type="button" class="btn btn-jog" data-jog="y" data-dir="-1">Y−</button><button type="button" class="btn btn-jog" data-jog="y" data-dir="1">Y+</button></div>
+            <div class="jog-pair axis-z"><button type="button" class="btn btn-jog" data-jog="z" data-dir="-1">Z−</button><button type="button" class="btn btn-jog" data-jog="z" data-dir="1">Z+</button></div>
+            <div class="jog-pair axis-p"><button type="button" class="btn btn-jog" data-jog="pitch" data-dir="-1">P−</button><button type="button" class="btn btn-jog" data-jog="pitch" data-dir="1">P+</button></div>
+          </div>
+          <p class="hint small">Keyboard: <kbd>q</kbd>/<kbd>a</kbd> X, <kbd>w</kbd>/<kbd>s</kbd> Y, <kbd>e</kbd>/<kbd>d</kbd> Z, <kbd>r</kbd>/<kbd>f</kbd> pitch, <kbd>t</kbd>/<kbd>g</kbd> gripper. Tahan tombol untuk gerak terus.</p>
+          <button type="button" class="btn btn-sm w-full" id="ik-pick" aria-pressed="false"><svg><use href="#i-target" /></svg>Pilih X, Y dengan klik di 3D</button>
+
+          <details class="fk-box">
+            <summary>Forward kinematics: matriks T (base_link → TCP)</summary>
+            <div id="fk-matrix" class="matrix"></div>
+          </details>
+        </div>
+      </div>
+      <div class="panel-foot">
+        <div class="field-row">
+          <span class="label" id="jog-step-label">Langkah jog (°)</span>
+          <div class="seg seg-sm" id="jog-step" role="radiogroup" aria-label="Langkah jog"></div>
+        </div>
+        <div class="presets" id="presets"></div>
+        <button type="button" class="btn btn-ghost btn-sm w-full" id="btn-sync" title="Buang perubahan target dan samakan dengan posisi robot"><svg><use href="#i-refresh" /></svg>Samakan target dengan robot</button>
+      </div>
+    </section>
+
+    <!-- ============================== TENGAH: DIGITAL TWIN ============================== -->
+    <section class="stage" aria-label="Digital twin">
+      <div class="viewport" id="viewport">
+        <canvas id="twin" aria-label="Model 3D robot"></canvas>
+        <div class="labels" id="twin-labels" aria-hidden="true"></div>
+
+        <div class="hud hud-tl" id="hud-tcp">
+          <table class="tcp-table">
+            <thead><tr><th>TCP</th><th>X</th><th>Y</th><th>Z</th><th>Pitch</th></tr></thead>
+            <tbody>
+              <tr class="row-actual"><th><i class="swatch actual"></i>Aktual</th><td data-k="ax">—</td><td data-k="ay">—</td><td data-k="az">—</td><td data-k="ap">—</td></tr>
+              <tr class="row-target"><th><i class="swatch target"></i>Target</th><td data-k="tx">—</td><td data-k="ty">—</td><td data-k="tz">—</td><td data-k="tp">—</td></tr>
+            </tbody>
+          </table>
+          <div class="hud-note" id="hud-note"></div>
+        </div>
+
+        <div class="hud hud-tr">
+          <div class="view-btns" role="group" aria-label="Sudut pandang">
+            <button type="button" data-view="iso">Iso</button>
+            <button type="button" data-view="front">Depan</button>
+            <button type="button" data-view="side">Samping</button>
+            <button type="button" data-view="top">Atas</button>
+          </div>
+          <div class="view-btns" role="group" aria-label="Tampilan">
+            <button type="button" class="icon-toggle" data-toggle="ghost" aria-pressed="true" title="Tampilkan target (bayangan)"><svg><use href="#i-layers" /></svg></button>
+            <button type="button" class="icon-toggle" data-toggle="trail" aria-pressed="true" title="Tampilkan jejak TCP"><svg><use href="#i-route" /></svg></button>
+            <button type="button" class="icon-toggle" data-toggle="axes" aria-pressed="true" title="Tampilkan lantai, sumbu, dan jangkauan"><svg><use href="#i-axes" /></svg></button>
+            <button type="button" class="icon-toggle" id="btn-clear-trail" title="Hapus jejak"><svg><use href="#i-trash" /></svg></button>
+          </div>
+        </div>
+
+        <div class="hud hud-bl legend">
+          <span><i class="swatch actual"></i>Robot (aktual)</span>
+          <span><i class="swatch target"></i>Target</span>
+          <span><i class="swatch sim"></i>Simulasi</span>
+        </div>
+
+        <div class="hud hud-bc" id="action-bar" hidden></div>
+        <div class="hud hud-pick" id="pick-hint" hidden></div>
+
+        <div class="loading" id="twin-loading">
+          <div class="spinner" aria-hidden="true"></div>
+          <span id="twin-loading-text">Memuat model 3D…</span>
+        </div>
+      </div>
+
+      <div class="console" id="console">
+        <button type="button" class="console-head" id="console-toggle" aria-expanded="false">
+          <strong>Log</strong><span class="console-last" id="console-last">—</span>
+          <svg class="chev"><use href="#i-chevron" /></svg>
+        </button>
+        <ol class="console-list" id="console-list"></ol>
+      </div>
+    </section>
+
+    <!-- ============================== KANAN: PROGRAM ============================== -->
+    <section class="panel panel-right" aria-label="Program robot">
+      <div class="tabs" role="tablist" data-group="right">
+        <button type="button" role="tab" data-tab="positions">Posisi</button>
+        <button type="button" role="tab" data-tab="sequence">Sequence</button>
+        <button type="button" role="tab" data-tab="pickplace">Pick &amp; Place</button>
+        <button type="button" role="tab" data-tab="system">Sistem</button>
+      </div>
+      <div class="panel-body">
+        <!-- Posisi tersimpan -->
+        <div class="tabpane" data-pane="positions">
+          <div class="save-box">
+            <label class="grow"><span class="label">Nama posisi</span><input type="text" id="pos-name" maxlength="60" placeholder="P1"></label>
+            <button type="button" class="btn btn-primary" id="pos-save"><svg><use href="#i-save" /></svg>Simpan</button>
+          </div>
+          <p class="hint small" id="pos-save-hint"></p>
+          <div class="list" id="pos-list"></div>
+        </div>
+
+        <!-- Sequence -->
+        <div class="tabpane" data-pane="sequence" hidden>
+          <div class="seq-head">
+            <select id="seq-select" aria-label="Pilih sequence"></select>
+            <button type="button" class="btn btn-icon" id="seq-new" title="Sequence baru"><svg><use href="#i-plus" /></svg></button>
+            <div class="menu-wrap">
+              <button type="button" class="btn btn-icon" id="seq-menu-btn" title="Lainnya" aria-haspopup="menu" aria-expanded="false">⋯</button>
+              <div class="menu" id="seq-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-act="rename"><svg><use href="#i-edit" /></svg>Ganti nama</button>
+                <button type="button" role="menuitem" data-act="duplicate"><svg><use href="#i-copy" /></svg>Duplikat</button>
+                <button type="button" role="menuitem" data-act="export"><svg><use href="#i-download" /></svg>Ekspor ke file JSON</button>
+                <button type="button" role="menuitem" data-act="import"><svg><use href="#i-upload" /></svg>Impor dari file JSON</button>
+                <button type="button" role="menuitem" data-act="delete" class="danger"><svg><use href="#i-trash" /></svg>Hapus sequence</button>
+              </div>
+            </div>
+            <input type="file" id="seq-import-file" accept="application/json,.json" hidden>
+          </div>
+          <div class="steps" id="seq-steps"></div>
+          <div class="add-steps">
+            <span class="label">Tambah langkah</span>
+            <div class="btn-wrap">
+              <button type="button" class="btn btn-sm" data-add="robot" title="Posisi robot sekarang"><svg><use href="#i-move" /></svg>Posisi robot</button>
+              <button type="button" class="btn btn-sm" data-add="target" title="Target (bayangan) sekarang"><svg><use href="#i-layers" /></svg>Target</button>
+              <select class="btn btn-sm" id="seq-add-pos" aria-label="Tambah dari posisi tersimpan"><option value="">+ Posisi tersimpan…</option></select>
+              <button type="button" class="btn btn-sm" data-add="open"><svg><use href="#i-grip" /></svg>Buka gripper</button>
+              <button type="button" class="btn btn-sm" data-add="close"><svg><use href="#i-grip" /></svg>Tutup gripper</button>
+              <button type="button" class="btn btn-sm" data-add="wait"><svg><use href="#i-clock" /></svg>Tunggu</button>
+            </div>
+          </div>
+          <div class="run-box" id="run-box">
+            <div class="run-opts">
+              <label class="inline-field"><span>Ulang</span><input type="number" id="run-loops" min="1" max="10000" step="1" value="1"><em>×</em></label>
+              <label class="check"><input type="checkbox" id="run-forever"><span>Terus</span></label>
+              <label class="inline-field"><span>Kecepatan</span><input type="number" id="run-speed" min="5" max="100" step="5" value="100"><em>%</em></label>
+              <label class="check" title="Berhenti setelah tiap langkah, lanjut dengan tombol Lanjut"><input type="checkbox" id="run-step"><span>Per langkah</span></label>
+            </div>
+            <div class="run-btns">
+              <button type="button" class="btn btn-primary" id="run-start"><svg><use href="#i-play" /></svg>Jalankan</button>
+              <button type="button" class="btn" id="run-pause"><svg><use href="#i-pause" /></svg>Jeda</button>
+              <button type="button" class="btn" id="run-next"><svg><use href="#i-next" /></svg>Lanjut</button>
+              <button type="button" class="btn btn-danger-ghost" id="run-stop"><svg><use href="#i-square" /></svg>Stop</button>
+            </div>
+            <button type="button" class="btn btn-sim w-full" id="run-sim"><svg><use href="#i-eye" /></svg>Simulasikan di digital twin</button>
+            <div class="run-status" id="run-status"></div>
+          </div>
+        </div>
+
+        <!-- Pick and place -->
+        <div class="tabpane" data-pane="pickplace" hidden>
+          <p class="hint">Buat sequence pick and place otomatis dari titik ambil dan titik taruh. Sudut joint tiap titik dihitung dengan inverse kinematics.</p>
+          <fieldset class="pp-point pick">
+            <legend><i class="swatch pick"></i>Titik ambil (mm)</legend>
+            <div class="xyz-grid">
+              <label class="axis-x"><span>X</span><input type="number" step="1" data-pp="pick" data-i="0"></label>
+              <label class="axis-y"><span>Y</span><input type="number" step="1" data-pp="pick" data-i="1"></label>
+              <label class="axis-z"><span>Z</span><input type="number" step="1" data-pp="pick" data-i="2"></label>
+            </div>
+            <div class="btn-row"><button type="button" class="btn btn-sm" data-pp-from="pick"><svg><use href="#i-target" /></svg>Isi dari TCP target</button><button type="button" class="btn btn-sm" data-pp-pick="pick" title="Klik di lantai pada digital twin"><svg><use href="#i-axes" /></svg>Klik di 3D</button></div>
+          </fieldset>
+          <fieldset class="pp-point place">
+            <legend><i class="swatch place"></i>Titik taruh (mm)</legend>
+            <div class="xyz-grid">
+              <label class="axis-x"><span>X</span><input type="number" step="1" data-pp="place" data-i="0"></label>
+              <label class="axis-y"><span>Y</span><input type="number" step="1" data-pp="place" data-i="1"></label>
+              <label class="axis-z"><span>Z</span><input type="number" step="1" data-pp="place" data-i="2"></label>
+            </div>
+            <div class="btn-row"><button type="button" class="btn btn-sm" data-pp-from="place"><svg><use href="#i-target" /></svg>Isi dari TCP target</button><button type="button" class="btn btn-sm" data-pp-pick="place" title="Klik di lantai pada digital twin"><svg><use href="#i-axes" /></svg>Klik di 3D</button></div>
+          </fieldset>
+          <div class="form-grid">
+            <label><span class="label">Tinggi pendekatan</span><span class="with-unit"><input type="number" id="pp-approach" min="5" max="250" step="5" value="60"><em>mm</em></span></label>
+            <label><span class="label">Pitch gripper</span><span class="with-unit"><input type="number" id="pp-pitch" min="-90" max="90" step="5" placeholder="bebas"><em>°</em></span></label>
+            <label><span class="label">Gripper buka</span><span class="with-unit"><input type="number" id="pp-open" step="1"><em>°</em></span></label>
+            <label><span class="label">Gripper tutup</span><span class="with-unit"><input type="number" id="pp-close" step="1"><em>°</em></span></label>
+          </div>
+          <label class="check block"><input type="checkbox" id="pp-home-on" checked><span>Mulai dan selesai di pose</span></label>
+          <select id="pp-home" class="w-full" aria-label="Pose awal dan akhir"></select>
+          <label class="block"><span class="label">Nama sequence</span><input type="text" id="pp-name" maxlength="60" placeholder="Pick & Place"></label>
+          <button type="button" class="btn btn-primary w-full" id="pp-create"><svg><use href="#i-cube" /></svg>Buat sequence</button>
+          <p class="hint small">Lebar bukaan gripper maksimum ±27 mm (dari model). Titik di luar jangkauan akan ditolak sebelum robot bergerak.</p>
+        </div>
+
+        <!-- Sistem -->
+        <div class="tabpane" data-pane="system" hidden>
+          <div class="sys-status" id="sys-status"></div>
+          <h4 class="sub">Nyalakan robot</h4>
+          <div class="mode-cards" id="sys-modes">
+            <label class="mode-card"><input type="radio" name="sys-mode" value="mock" checked><span><strong>Simulasi</strong><small>mock hardware, tanpa robot</small></span></label>
+            <label class="mode-card"><input type="radio" name="sys-mode" value="gazebo"><span><strong>Gazebo</strong><small>simulasi dengan fisika</small></span></label>
+            <label class="mode-card real"><input type="radio" name="sys-mode" value="esp32"><span><strong>Robot asli</strong><small>ESP32-S3 lewat USB</small></span></label>
+          </div>
+          <div class="port-row" id="sys-port-row">
+            <select id="sys-port" aria-label="Port USB ESP32"></select>
+            <button type="button" class="btn btn-icon" id="sys-port-refresh" title="Cari ulang port"><svg><use href="#i-refresh" /></svg></button>
+            <button type="button" class="btn btn-sm" id="sys-port-test"><svg><use href="#i-plug" /></svg>Uji koneksi</button>
+          </div>
+          <pre class="test-out" id="sys-test-out" hidden></pre>
+          <label class="check block"><input type="checkbox" id="sys-rviz"><span>Buka RViz juga</span></label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="sys-start"><svg><use href="#i-power" /></svg>Nyalakan</button>
+            <button type="button" class="btn btn-danger-ghost" id="sys-stop"><svg><use href="#i-square" /></svg>Matikan</button>
+          </div>
+          <details class="launch-log">
+            <summary>Log launch</summary>
+            <pre id="sys-log"></pre>
+          </details>
+
+          <h4 class="sub">Pengaturan</h4>
+          <div class="form-grid">
+            <label><span class="label">Gripper buka</span><span class="with-unit"><input type="number" id="set-open" step="1"><em>°</em></span></label>
+            <label><span class="label">Gripper tutup</span><span class="with-unit"><input type="number" id="set-close" step="1"><em>°</em></span></label>
+            <label class="span-2"><span class="label">Batas Z minimum (lantai/meja)</span><span class="with-unit"><input type="number" id="set-zmin" step="5"><em>mm</em></span></label>
+          </div>
+          <p class="hint small">Menurut model URDF, sudut gripper kecil = jari menutup, sudut besar = membuka. Jika servo asli terbalik, tukar nilainya di sini. Target yang membuat lengan turun di bawah batas Z ditolak.</p>
+          <button type="button" class="btn w-full" id="set-save"><svg><use href="#i-save" /></svg>Simpan pengaturan</button>
+
+          <h4 class="sub">Pintasan keyboard</h4>
+          <dl class="shortcuts">
+            <dt><kbd>Spasi</kbd> / <kbd>Esc</kbd></dt><dd>STOP semua gerak</dd>
+            <dt><kbd>q</kbd> <kbd>a</kbd> · <kbd>w</kbd> <kbd>s</kbd> · <kbd>e</kbd> <kbd>d</kbd> · <kbd>r</kbd> <kbd>f</kbd></dt><dd>Jog J1–J4 (tab Joint) atau X, Y, Z, pitch (tab XYZ)</dd>
+            <dt><kbd>t</kbd> / <kbd>g</kbd></dt><dd>Gripper + / −</dd>
+            <dt><kbd>m</kbd></dt><dd>Ganti tab Joint ↔ XYZ</dd>
+            <dt><kbd>+</kbd> / <kbd>-</kbd></dt><dd>Perbesar / perkecil langkah jog</dd>
+            <dt><kbd>p</kbd></dt><dd>Kunci / bebaskan pitch</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Jalankan ke target (mode Pratinjau)</dd>
+          </dl>
+          <p class="hint small" id="sys-data-dir"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <dialog class="dialog" id="dialog">
+    <form method="dialog" class="dialog-form">
+      <h3 id="dialog-title"></h3>
+      <p id="dialog-message"></p>
+      <label id="dialog-field" hidden><span class="label" id="dialog-label"></span><input type="text" id="dialog-input" maxlength="60"></label>
+      <div class="dialog-btns">
+        <button type="submit" value="cancel" class="btn" id="dialog-cancel">Batal</button>
+        <button type="submit" value="ok" class="btn btn-primary" id="dialog-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

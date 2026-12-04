@@ -18,6 +18,7 @@ Hampir semua dijalankan dengan satu perintah: **`./run.sh`**. Tekan **Ctrl+C** u
 | [8. Robot asli (ESP32)](#8-robot-asli-esp32) | persiapan dan langkah memakai robot asli |
 | [9. Mau mengubah sesuatu?](#9-mau-mengubah-sesuatu) | file mana yang diubah |
 | [10. Kalau ada masalah](#10-kalau-ada-masalah) | masalah yang sering muncul |
+| [11. Panel operator (UI web)](#11-panel-operator-ui-web) | digital twin, IK, posisi, sequence, pick and place di browser |
 
 Penjelasan yang lebih detail ada di [docs/PANDUAN_LENGKAP.md](docs/PANDUAN_LENGKAP.md).
 
@@ -49,7 +50,7 @@ sudo usermod -aG dialout $USER        # izin USB untuk ESP32, lalu LOGOUT dan lo
 cd ~/robotic_arm_pjbl_ws
 ./run.sh build
 ```
-Berhasil jika di akhir muncul `Summary: 5 packages finished`.
+Berhasil jika di akhir muncul `Summary: 6 packages finished`.
 
 Kapan harus build ulang?
 
@@ -85,6 +86,7 @@ cd ~/robotic_arm_pjbl_ws
 | `gazebo` | simulasi dengan fisika (Gazebo) + RViz |
 | `esp32` | **robot asli** lewat ESP32-S3 |
 | `model` | lihat model robot saja (lihat [bagian 3](#3-rviz)) |
+| `ui` | [panel operator](#11-panel-operator-ui-web) saja; robot dinyalakan dari panel |
 | `uji` | cek sambungan ke ESP32 |
 | `build` | build workspace |
 
@@ -95,6 +97,7 @@ cd ~/robotic_arm_pjbl_ws
 | `slider` *(default)* | [teleop slider](#4-teleop-slider) |
 | `keyboard` | [teleop keyboard](#5-teleop-keyboard) |
 | `program` | [program perhitungan](#6-program-perhitungan) |
+| `ui` | [panel operator](#11-panel-operator-ui-web) di browser (RViz tidak dibuka) |
 | `kosong` | hanya robot, program dijalankan sendiri di terminal lain |
 
 **PORT**: port USB ESP32, hanya untuk `esp32`. Default `/dev/ttyACM0`.
@@ -111,6 +114,8 @@ Contoh:
 | `./run.sh esp32 keyboard` | robot asli + keyboard |
 | `./run.sh esp32 program` | robot asli menjalankan program perhitungan |
 | `./run.sh esp32 slider /dev/ttyACM1` | robot asli di port `/dev/ttyACM1` |
+| `./run.sh ui` | panel operator di browser, robot dinyalakan dari panel |
+| `./run.sh esp32 ui` | robot asli + panel operator |
 
 Setelah slider ditutup atau program selesai, robot **tetap hidup** sampai kamu menekan
 **Ctrl+C** di terminal.
@@ -321,6 +326,7 @@ RViz menunjukkan **posisi yang diperintahkan**, bukan posisi yang diukur.
 | Kecepatan maksimum teleop | [arm_interface.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/arm_interface.py), `DEFAULT_MAX_SPEED` | rad/s, default 4.0 |
 | Ukuran / batas sudut robot | [robot_body.urdf](src/robotic_arm_pjbl_description/urdf/robot_body.urdf) | FK, IK, dan RViz ikut berubah otomatis |
 | Pin servo, kalibrasi ADC, arah servo | firmware `src/main.cpp` di proyek PlatformIO | upload ulang ke ESP32 |
+| Tampilan panel operator | [src/robotic_arm_pjbl_ui/web/](src/robotic_arm_pjbl_ui/web/) | cukup reload browser |
 
 ---
 
@@ -340,3 +346,31 @@ RViz menunjukkan **posisi yang diperintahkan**, bukan posisi yang diukur.
 | RViz / slider langsung mati di terminal VS Code | pakai `./run.sh` (sudah otomatis diperbaiki) atau terminal biasa (`Ctrl+Alt+T`) |
 
 Masalah lain: lihat [Masalah yang Sering Muncul](docs/PANDUAN_LENGKAP.md#8-masalah-yang-sering-muncul).
+
+---
+
+## 11. Panel operator (UI web)
+
+Semua pengoperasian robot dalam satu halaman browser, tanpa RViz dan tanpa slider terpisah:
+
+```bash
+cd ~/robotic_arm_pjbl_ws
+./run.sh ui           # panel saja, lalu nyalakan robot dari tab Sistem
+./run.sh mock ui      # simulasi + panel
+./run.sh esp32 ui     # robot asli + panel
+```
+Browser terbuka otomatis di **http://localhost:8080**. Tekan **Ctrl+C** di terminal untuk berhenti.
+
+| Bagian panel | Fungsi |
+|---|---|
+| Digital twin 3D (tengah) | oranye = robot sekarang, biru = target, ungu = simulasi sequence |
+| Tab **Joint** / **XYZ·IK** (kiri) | gerakkan per joint, atau ketik X Y Z (mm) + pitch dan dihitung dengan IK; ada jog dan klik titik di 3D |
+| **Pratinjau** / **Langsung** (atas) | Pratinjau: coba dulu di bayangan, robot bergerak setelah **Enter**. Langsung: robot ikut slider |
+| Tab **Posisi** | simpan dan panggil posisi |
+| Tab **Sequence** | susun langkah, simulasikan, jalankan otomatis (ulang, jeda, per langkah, kecepatan) |
+| Tab **Pick & Place** | sequence dibuat otomatis dari titik ambil dan titik taruh |
+| Tab **Sistem** | nyalakan/matikan robot (simulasi, Gazebo, ESP32), uji port, pengaturan gripper dan batas Z |
+| **STOP** (kanan atas, `Spasi`) | hentikan semua gerak |
+
+Posisi dan sequence tersimpan di folder `data/`. Panduan lengkap panel:
+[src/robotic_arm_pjbl_ui/README.md](src/robotic_arm_pjbl_ui/README.md).
