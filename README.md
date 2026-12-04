@@ -67,7 +67,6 @@ Bagian 2–5 di bawah menjelaskan perintah manual yang dijalankan script ini.
 ```
 robotic_arm_pjbl_ws/
 ├── run.sh                              # perintah cepat (bagian 0)
-├── firmware/esp32s3_arm/               # program ESP32-S3 untuk Arduino IDE (bukan bagian ROS)
 └── src/
     ├── robotic_arm_pjbl_description/   # model robot: URDF/xacro, mesh STL, konfigurasi RViz
     ├── robotic_arm_pjbl_bringup/       # launch file, controllers.yaml, world Gazebo
@@ -438,8 +437,8 @@ ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_sim:=true
 ```
 (Jika hanya ingin Gazebo tanpa RViz, tambahkan `rviz:=false`.)
 
-**C. Robot asli lewat ESP32-S3** (ESP32 sudah diisi firmware dari `firmware/esp32s3_arm/`
-dan tercolok USB)
+**C. Robot asli lewat ESP32-S3** (ESP32 sudah diisi firmware dari proyek PlatformIO
+`~/Documents/PlatformIO/Projects/ESP32_PJBL_Robot_ARM`, di luar repo ini, dan tercolok USB)
 ```bash
 ros2 launch robotic_arm_pjbl_bringup bringup.launch.py use_hardware:=true serial_port:=/dev/ttyACM0
 ```
@@ -718,8 +717,8 @@ colcon build --symlink-install --cmake-args -DPython3_EXECUTABLE=/usr/bin/python
 - `Permission denied` → user belum masuk grup `dialout`:
   `sudo usermod -aG dialout $USER`, lalu logout dan login lagi.
 - Port ada tetapi tidak ada data → firmware ESP32 belum di-upload, atau
-  *USB CDC On Boot* belum `Enabled` di Arduino IDE.
-- Tutup Serial Monitor Arduino IDE: port hanya bisa dibuka satu program.
+  *USB CDC On Boot* belum aktif (di PlatformIO sudah diatur lewat `build_flags` di `platformio.ini`).
+- Tutup Serial Monitor PlatformIO: port hanya bisa dibuka satu program.
 
 ### File `.xacro` / `.urdf` tidak berwarna di VS Code
 
