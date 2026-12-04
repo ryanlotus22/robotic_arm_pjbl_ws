@@ -1,5 +1,5 @@
 # Robotic Arm PjBL — ROS 2 Jazzy
-## MUMET? EMPETEN 
+## MUMET??? EMPETEN 
 Paket ROS 2 untuk lengan robot 4 DOF (base, shoulder, elbow, wrist) dengan gripper paralel.
 Robot bisa ditampilkan di RViz, disimulasikan dengan *mock hardware* atau Gazebo Harmonic,
 dijalankan sebagai robot asli lewat ESP32-S3, digerakkan lewat slider, keyboard, atau
