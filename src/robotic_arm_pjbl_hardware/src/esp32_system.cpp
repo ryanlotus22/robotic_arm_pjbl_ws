@@ -60,6 +60,8 @@ CallbackReturn Esp32System::on_init(const hardware_interface::HardwareInfo & inf
     port_ = param("serial_port", "/dev/ttyACM0");
     baud_ = std::stoi(param("baud_rate", "115200"));
     timeout_ = std::stod(param("feedback_timeout", "0.5"));
+    const std::string fb = param("use_feedback", "true");
+    use_feedback_ = !(fb == "false" || fb == "False" || fb == "0");
   } catch (const std::exception & e) {
     RCLCPP_ERROR(logger(), "Parameter hardware tidak valid: %s", e.what());
     return CallbackReturn::ERROR;
@@ -82,6 +84,18 @@ CallbackReturn Esp32System::on_init(const hardware_interface::HardwareInfo & inf
   vel_.assign(n, 0.0);
   cmd_.assign(n, std::nan(""));
   fb_deg_.assign(n, 0.0);
+  // posisi awal tiap joint: <param name="initial_value"> pada state interface position
+  init_.assign(n, std::nan(""));
+  for (size_t i = 0; i < n; ++i) {
+    for (const auto & si : info_.joints[i].state_interfaces) {
+      if (si.name == hardware_interface::HW_IF_POSITION) {
+        auto it = si.parameters.find("initial_value");
+        if (it != si.parameters.end()) {
+          try {init_[i] = std::stod(it->second);} catch (const std::exception &) {}
+        }
+      }
+    }
+  }
   return CallbackReturn::SUCCESS;
 }
 
@@ -113,13 +127,17 @@ CallbackReturn Esp32System::on_activate(const rclcpp_lifecycle::State &)
       port_.c_str());
     return CallbackReturn::ERROR;
   }
+  // Perintah pertama = posisi awal dari URDF (initial_value); jika tidak ada,
+  // posisi terukur ADC, supaya servo tidak melompat saat di-attach oleh ESP32.
   for (size_t i = 0; i < pos_.size(); ++i) {
-    pos_[i] = fb_deg_[i] * DEG;
+    const double measured = fb_deg_[i] * DEG;
+    cmd_[i] = std::isfinite(init_[i]) ? init_[i] : measured;
+    pos_[i] = use_feedback_ ? measured : cmd_[i];
     vel_[i] = 0.0;
-    cmd_[i] = pos_[i];
   }
   last_feedback_s_ = -1.0;
-  RCLCPP_INFO(logger(), "ESP32 terhubung di %s", port_.c_str());
+  RCLCPP_INFO(logger(), "ESP32 terhubung di %s (%s)", port_.c_str(),
+    use_feedback_ ? "posisi dari feedback ADC" : "posisi dari perintah, feedback ADC diabaikan");
   return CallbackReturn::SUCCESS;
 }
 
@@ -150,9 +168,16 @@ return_type Esp32System::read(const rclcpp::Time & time, const rclcpp::Duration 
     return return_type::ERROR;
   }
   const double now = time.seconds();
+  if (!use_feedback_) {
+    // tanpa feedback: posisi = perintah terakhir (ADC tetap dibaca untuk cek koneksi)
+    for (size_t i = 0; i < pos_.size(); ++i) {
+      if (std::isfinite(cmd_[i])) {pos_[i] = cmd_[i];}
+      vel_[i] = 0.0;
+    }
+  }
   if (r > 0) {
     const double dt = last_feedback_s_ < 0.0 ? 0.0 : now - last_feedback_s_;
-    for (size_t i = 0; i < pos_.size(); ++i) {
+    for (size_t i = 0; i < pos_.size() && use_feedback_; ++i) {
       const double q = fb_deg_[i] * DEG;
       const double v_raw = dt > 1e-4 ? (q - pos_[i]) / dt : 0.0;
       const double v = vel_[i] + VEL_FILTER * (v_raw - vel_[i]);

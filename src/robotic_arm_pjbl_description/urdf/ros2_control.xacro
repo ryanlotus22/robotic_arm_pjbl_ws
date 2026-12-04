@@ -24,16 +24,21 @@
             <param name="serial_port">${serial_port}</param>
             <param name="baud_rate">115200</param>
             <param name="feedback_timeout">0.5</param>
+            <!-- false: posisi di RViz/slider = perintah, ADC diabaikan (pakai selama
+                 kabel feedback ADC belum terbaca benar); true setelah ADC dikalibrasi -->
+            <param name="use_feedback">false</param>
           </xacro:if>
           <xacro:unless value="${use_hardware}">
             <plugin>mock_components/GenericSystem</plugin>
           </xacro:unless>
         </xacro:unless>
       </hardware>
-      <!-- JOINTS: batas harus sama dengan <limit> di robot_body.urdf -->
+      <!-- JOINTS: batas harus sama dengan <limit> di robot_body.urdf.
+           init = posisi awal (rad): simulasi mulai di sini, robot asli bergerak ke sini
+           saat terhubung. Sekarang: shoulder 76 deg, elbow 111.5 deg. -->
       <xacro:ctrl_joint name="base"          lower="0.0000" upper="3.1416" init="0.0"/>
-      <xacro:ctrl_joint name="shoulder"      lower="0.0000" upper="3.1416" init="0.0"/>
-      <xacro:ctrl_joint name="elbow"         lower="0.0000" upper="3.1416" init="0.0"/>
+      <xacro:ctrl_joint name="shoulder"      lower="0.0000" upper="3.1416" init="1.3265"/>
+      <xacro:ctrl_joint name="elbow"         lower="0.0000" upper="3.1416" init="1.9460"/>
       <xacro:ctrl_joint name="wrist"         lower="0.0000" upper="3.1416" init="0.0"/>
       <xacro:ctrl_joint name="gripper_servo" lower="0.0000" upper="0.5735" init="0.0"/>
       <!-- /JOINTS -->

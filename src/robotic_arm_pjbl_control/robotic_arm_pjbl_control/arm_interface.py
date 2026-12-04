@@ -38,6 +38,7 @@ class ArmCommander:
         self.lower, self.upper = joint_limits(load_robot_urdf(), JOINTS)
         self._lock = threading.Lock()
         self._measured = None
+        self._last_target = None  # target terakhir yang dikirim (rad)
         self._pub = node.create_publisher(
             JointTrajectory, f'/{controller}/joint_trajectory', 10)
         node.create_subscription(JointState, '/joint_states', self._on_joint_states, 10)
@@ -68,8 +69,12 @@ class ArmCommander:
     def send(self, target):
         """Kirim target (rad, urut JOINTS). Mengembalikan target setelah dibatasi."""
         target = self.clip(np.asarray(target, dtype=float))
-        current = self.measured
+        # jarak dihitung dari target terakhir (posisi yang sedang dituju controller),
+        # bukan dari feedback: feedback ADC bisa meleset/belum dikalibrasi sehingga
+        # durasi jadi terlalu panjang dan gerak terasa lambat
+        current = self._last_target if self._last_target is not None else self.measured
         distance = 0.0 if current is None else float(np.max(np.abs(target - current)))
+        self._last_target = target
         point = JointTrajectoryPoint()
         # hanya posisi (tanpa velocity 0): interpolasi linear, sehingga perintah yang
         # datang beruntun (tombol ditahan / slider digeser) tidak mengerem tiap langkah

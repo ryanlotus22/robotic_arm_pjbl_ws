@@ -1,5 +1,7 @@
-# Robotic Arm PjBL — ROS 2 Jazzy
-## MUMET??? EMPETEN!!! 
+# Panduan Lengkap — Robotic Arm PjBL (ROS 2 Jazzy)
+
+Versi singkatnya ada di [README](../README.md). Halaman ini berisi penjelasan lengkap tiap bagian.
+
 Paket ROS 2 untuk lengan robot 4 DOF (base, shoulder, elbow, wrist) dengan gripper paralel.
 Robot bisa ditampilkan di RViz, disimulasikan dengan *mock hardware* atau Gazebo Harmonic,
 dijalankan sebagai robot asli lewat ESP32-S3, digerakkan lewat slider, keyboard, atau
@@ -42,7 +44,7 @@ cd ~/robotic_arm_pjbl_ws
 |---------|------|
 | `slider` (default) | teleop slider |
 | `keyboard` | teleop keyboard |
-| `program` | perhitungan Anda di [send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), tanpa slider (lihat 5.2 C) |
+| `program` | perhitungan Anda di [send_trajectory.py](../src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py), tanpa slider (lihat 5.2 C) |
 | `kosong` | hanya robot; program dijalankan sendiri di terminal lain |
 
 Contoh:
@@ -269,7 +271,7 @@ dilakukan **setiap kali memakai robot asli**.
 Urutan memakai robot asli:
 ```
 3.1  ./run.sh uji            → muncul CONNECT                 (servo tidak bergerak)
-3.4  ./run.sh esp32 kosong   → plugin ROS + controller        (servo ditahan di tempat)
+3.4  ./run.sh esp32 kosong   → plugin ROS + controller        (servo ke posisi awal)
 3.5  ./run.sh esp32          → gerakkan pelan dengan slider   (servo bergerak)
 ```
 
@@ -340,7 +342,7 @@ Pesan `T` juga bisa dicoba manual: buka Serial Monitor (115200, akhir baris *New
 **Kalibrasi ADC**: buka Serial Monitor (115200), putar servo ke 0° lalu ke 180°, kirim `R`
 di masing-masing posisi, lalu isi angka yang dibalas ke `ADC_AT_0` dan `ADC_AT_180` di firmware.
 
-### 3.4 Setelah CONNECT: uji lewat ROS (servo ditahan di tempat)
+### 3.4 Setelah CONNECT: uji lewat ROS (servo ke posisi awal)
 
 ```bash
 ./run.sh esp32 kosong                 # atau: ./run.sh esp32 kosong /dev/ttyACM1
@@ -352,7 +354,12 @@ source ~/robotic_arm_pjbl_ws/install/setup.bash
 ros2 topic hz /joint_states                                  # sekitar 100 Hz
 ros2 topic echo --once /joint_states --field position        # sudut (radian) dari ADC
 ```
-Bandingkan pose robot di RViz dengan posisi lengan yang sebenarnya: keduanya harus sama. Jika
+Saat terhubung, servo langsung bergerak ke **posisi awal** (`init` di
+[ros2_control.xacro](../src/robotic_arm_pjbl_description/urdf/ros2_control.xacro), dalam radian).
+
+Selama `use_feedback` di file yang sama bernilai `false`, RViz menampilkan posisi **perintah**,
+bukan hasil ADC. Setelah kabel feedback ADC benar dan sudah dikalibrasi, ubah ke `true`, lalu
+bandingkan pose robot di RViz dengan posisi lengan yang sebenarnya: keduanya harus sama. Jika
 berbeda, kalibrasi ADC atau `DIR` / `OFFSET` di firmware belum benar.
 
 ### 3.5 Setelah itu: gerakkan pelan
@@ -531,7 +538,7 @@ Atau sekaligus dengan robotnya: `./run.sh mock program` (simulasi) /
 `./run.sh esp32 program` (robot asli).
 
 Isi perhitungan Anda di fungsi `hitung_waypoint()` pada
-[send_trajectory.py](src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py),
+[send_trajectory.py](../src/robotic_arm_pjbl_control/robotic_arm_pjbl_control/send_trajectory.py),
 di antara tanda `PERHITUNGAN ANDA DI SINI`. Fungsi itu mengembalikan daftar titik; setiap
 titik = 5 sudut joint dalam **radian** dengan urutan `[base, shoulder, elbow, wrist, gripper]`.
 Contoh bawaannya *pick and place*: posisi XYZ ujung gripper diubah menjadi sudut lewat
@@ -610,25 +617,25 @@ if hasil.success:
 ## 7. Mengubah Program Kinematika
 
 Semua file ada di
-[src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/](src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/).
+[src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/](../src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/).
 Setiap file sudah diberi komentar `#`. Bagian yang aman diubah ditandai
 **`BISA DIUBAH`** atau **`KONSTANTA YANG BISA DIUBAH`**.
 
 | File | Isi |
 |------|-----|
-| [robot_model.py](src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/robot_model.py) | membaca URDF dan menyusun rantai joint |
-| [forward_kinematics.py](src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/forward_kinematics.py) | sudut → posisi TCP, dan sudut pitch gripper |
-| [inverse_kinematics.py](src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/inverse_kinematics.py) | posisi TCP → sudut (metode numerik) |
-| [cli.py](src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/cli.py) | perintah terminal `fk` dan `ik` |
+| [robot_model.py](../src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/robot_model.py) | membaca URDF dan menyusun rantai joint |
+| [forward_kinematics.py](../src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/forward_kinematics.py) | sudut → posisi TCP, dan sudut pitch gripper |
+| [inverse_kinematics.py](../src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/inverse_kinematics.py) | posisi TCP → sudut (metode numerik) |
+| [cli.py](../src/robotic_arm_pjbl_kinematics/robotic_arm_pjbl_kinematics/cli.py) | perintah terminal `fk` dan `ik` |
 
 ### Ingin mengubah apa? Ubah di mana?
 
 | Yang ingin diubah | Tempat mengubah |
 |---|---|
-| Panjang link / posisi joint | `<origin xyz="...">` joint di [robot_body.urdf](src/robotic_arm_pjbl_description/urdf/robot_body.urdf) |
+| Panjang link / posisi joint | `<origin xyz="...">` joint di [robot_body.urdf](../src/robotic_arm_pjbl_description/urdf/robot_body.urdf) |
 | Arah sumbu putar joint | `<axis xyz="...">` di `robot_body.urdf` |
 | Batas sudut joint | `<limit lower=".." upper="..">` di `robot_body.urdf` (radian) |
-| Posisi titik ujung gripper (TCP) | joint `gripper_tcp_joint` di [robotic_arm_pjbl.urdf.xacro](src/robotic_arm_pjbl_description/urdf/robotic_arm_pjbl.urdf.xacro) |
+| Posisi titik ujung gripper (TCP) | joint `gripper_tcp_joint` di [robotic_arm_pjbl.urdf.xacro](../src/robotic_arm_pjbl_description/urdf/robotic_arm_pjbl.urdf.xacro) |
 | Ketelitian IK | `tol_position`, `tol_pitch` di `inverse_kinematics.py` |
 | IK sering gagal | naikkan `attempts` atau `max_iterations` di `inverse_kinematics.py` |
 | IK lebih mementingkan posisi / sudut gripper | `PITCH_WEIGHT` di `inverse_kinematics.py` |
@@ -731,6 +738,6 @@ settings VS Code (`Ctrl+Shift+P` → *Preferences: Open User Settings (JSON)*):
 ### TF di RViz terlihat berantakan
 
 URDF hasil ekspor CAD memiliki frame untuk setiap part. Konfigurasi RViz bawaan
-([display.rviz](src/robotic_arm_pjbl_description/rviz/display.rviz)) hanya menampilkan
+([display.rviz](../src/robotic_arm_pjbl_description/rviz/display.rviz)) hanya menampilkan
 frame penting: `world`, `base_link`, sumbu keempat joint, dan `gripper_tcp`.
 Untuk melihat semua frame, kosongkan **TF → Filter (whitelist)** di panel kiri RViz.

@@ -46,6 +46,8 @@ private:
   std::string port_;
   int baud_ = 115200;
   double timeout_ = 0.5;
+  bool use_feedback_ = true;              // false: posisi = perintah (ADC diabaikan)
+  std::vector<double> init_;              // posisi awal (rad) dari initial_value URDF
   int fd_ = -1;
   std::string rx_buf_;
   double last_feedback_s_ = -1.0;

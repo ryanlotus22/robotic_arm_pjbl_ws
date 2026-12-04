@@ -11,3 +11,6 @@ arm_controller:
     joints: [base, shoulder, elbow, wrist, gripper_servo]
     command_interfaces: [position]
     state_interfaces: [position, velocity]
+    # target baru dilanjutkan dari perintah terakhir, bukan dari feedback ADC,
+    # supaya gerak tidak melambat/melompat saat feedback meleset
+    interpolate_from_desired_state: true
