@@ -36,11 +36,11 @@
       <!-- JOINTS: batas harus sama dengan <limit> di robot_body.urdf.
            init = posisi awal (rad): simulasi mulai di sini, robot asli bergerak ke sini
            saat terhubung. Bisa diatur dari teleop slider: tombol "Simpan sebagai posisi awal". -->
-      <xacro:ctrl_joint name="base"          lower="0.0000" upper="3.1416" init="0.0"/>
-      <xacro:ctrl_joint name="shoulder"      lower="0.0000" upper="3.1416" init="1.3265"/>
-      <xacro:ctrl_joint name="elbow"         lower="0.0000" upper="3.1416" init="1.9460"/>
-      <xacro:ctrl_joint name="wrist"         lower="0.0000" upper="3.1416" init="0.0"/>
-      <xacro:ctrl_joint name="gripper_servo" lower="0.0000" upper="0.5735" init="0.0"/>
+      <xacro:ctrl_joint name="base"          lower="0.0000" upper="3.1416" init="0.0000"/>
+      <xacro:ctrl_joint name="shoulder"      lower="0.0000" upper="3.1416" init="0.8552"/>
+      <xacro:ctrl_joint name="elbow"         lower="0.0000" upper="3.1416" init="2.9758"/>
+      <xacro:ctrl_joint name="wrist"         lower="0.0000" upper="3.1416" init="1.5533"/>
+      <xacro:ctrl_joint name="gripper_servo" lower="0.0000" upper="0.5735" init="0.0000"/>
       <!-- /JOINTS -->
     </ros2_control>
 
