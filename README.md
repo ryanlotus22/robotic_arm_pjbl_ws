@@ -5,8 +5,6 @@ Robot bisa ditampilkan di RViz, disimulasikan dengan *mock hardware* atau Gazebo
 dijalankan sebagai robot asli lewat ESP32-S3, digerakkan lewat slider, keyboard, atau
 program perhitungan sendiri, serta dihitung forward/inverse kinematics-nya.
 
-oi
-
 ## Daftar Isi
 
 0. [Cara Cepat: `run.sh`](#0-cara-cepat-runsh)
