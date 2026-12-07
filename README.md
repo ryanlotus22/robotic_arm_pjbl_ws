@@ -353,11 +353,11 @@ J4→ujung gripper 116,73; geser mendatar ujung gripper −20.
 
 **Forward kinematics (FK)**
 
-$$X = \cos\theta_1\,[\,125\cos\theta_2 + 124{,}8\cos(\theta_2+\theta_3) + 116{,}73\cos(\theta_2+\theta_3+\theta_4) - 20\,]$$
+$$X = \cos\theta_1\,[\,125\cos\theta_2 + 124{,}8\cos(\theta_2+\theta_3) + 116{,}73\,(\theta_2+\theta_3+\theta_4) - 20\,]$$
 
-$$Y = \sin\theta_1\,[\,125\cos\theta_2 + 124{,}8\cos(\theta_2+\theta_3) + 116{,}73\cos(\theta_2+\theta_3+\theta_4) - 20\,]$$
+$$Y = \sin\theta_1\,[\,125\cos\theta_2 + 124{,}8\cos(\theta_2+\theta_3) + 116{,}73\,(\theta_2+\theta_3+\theta_4) - 20\,]$$
 
-$$Z = 66{,}2 + 125\sin\theta_2 + 124{,}8\sin(\theta_2+\theta_3) + 116{,}73\sin(\theta_2+\theta_3+\theta_4)$$
+$$Z = 66{,}2 + 125\sin\theta_2 + 124{,}8\sin(\theta_2+\theta_3) + 116{,}73\,(\theta_2+\theta_3+\theta_4)$$
 
 **Inverse kinematics (IK)**
 
@@ -367,7 +367,7 @@ $$Z = 66{,}2 + 125\sin\theta_2 + 124{,}8\sin(\theta_2+\theta_3) + 116{,}73\sin(\
 | Jarak mendatar | $r' = \sqrt{X^2 + Y^2} + 20$ |
 | Tinggi relatif J2 | $z' = Z - 66{,}2$ |
 | Wrist center mendatar | $r_w = r' - 116{,}73\cos\phi$ |
-| Wrist center vertikal | $z_w = z' - 116{,}73\sin\phi$ |
+| Wrist center vertikal | $z_w = z' - 116{,}73\cos\phi$ |
 | J3 | $\theta_3 = \cos^{-1}\left(\dfrac{r_w^2 + z_w^2 - 125^2 - 124{,}8^2}{2(125)(124{,}8)}\right)$ |
 | J2 | $\theta_2 = \mathrm{atan2}(z_w, r_w) - \mathrm{atan2}(124{,}8\sin\theta_3,\ 125 + 124{,}8\cos\theta_3)$ |
 | J4 | $\theta_4 = \phi - \theta_2 - \theta_3$, dengan $\phi = 0°$ |
