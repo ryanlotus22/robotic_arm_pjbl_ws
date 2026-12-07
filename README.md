@@ -345,6 +345,37 @@ Error             : posisi 0.037 mm, pitch 0.012 deg
 `--pitch` adalah kemiringan gripper dalam derajat (0 = mendatar, −90 = menghadap bawah), dan
 boleh tidak diisi. Kalau hasilnya `GAGAL`, titiknya di luar jangkauan robot.
 
+### Persamaan FK dan IK
+
+Panjang dalam mm: tinggi J2 dari lantai 66,2; lengan J2→J3 125; lengan J3→J4 124,8;
+J4→ujung gripper 116,73; geser mendatar ujung gripper −20.
+θ1–θ4 = sudut base, shoulder, elbow, wrist; φ = kemiringan gripper.
+
+**Forward kinematics (FK)**
+
+$$X = \cos\theta_1\,[\,125\cos\theta_2 + 124{,}8\cos(\theta_2+\theta_3) + 116{,}73\cos(\theta_2+\theta_3+\theta_4) - 20\,]$$
+
+$$Y = \sin\theta_1\,[\,125\cos\theta_2 + 124{,}8\cos(\theta_2+\theta_3) + 116{,}73\cos(\theta_2+\theta_3+\theta_4) - 20\,]$$
+
+$$Z = 66{,}2 + 125\sin\theta_2 + 124{,}8\sin(\theta_2+\theta_3) + 116{,}73\sin(\theta_2+\theta_3+\theta_4)$$
+
+**Inverse kinematics (IK)**
+
+| Langkah | Persamaan |
+|---|---|
+| J1 | $\theta_1 = \mathrm{atan2}(Y, X)$ |
+| Jarak mendatar | $r' = \sqrt{X^2 + Y^2} + 20$ |
+| Tinggi relatif J2 | $z' = Z - 66{,}2$ |
+| Wrist center mendatar | $r_w = r' - 116{,}73\cos\phi$ |
+| Wrist center vertikal | $z_w = z' - 116{,}73\sin\phi$ |
+| J3 | $\theta_3 = \cos^{-1}\left(\dfrac{r_w^2 + z_w^2 - 125^2 - 124{,}8^2}{2(125)(124{,}8)}\right)$ |
+| J2 | $\theta_2 = \mathrm{atan2}(z_w, r_w) - \mathrm{atan2}(124{,}8\sin\theta_3,\ 125 + 124{,}8\cos\theta_3)$ |
+| J4 | $\theta_4 = \phi - \theta_2 - \theta_3$, dengan $\phi = 0°$ |
+
+Catatan tulisan tangan aslinya:
+
+![Persamaan FK dan IK](docs/images/FK_IK.jpeg)
+
 ---
 
 ## 8. Check Connection
