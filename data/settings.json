@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "satuan": "derajat, milimeter, detik",
+  "settings": {
+    "max_speed_deg_s": 90.0,
+    "gripper_open_deg": 32.0,
+    "gripper_close_deg": 0.0,
+    "z_min_mm": 0.0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "satuan": "derajat, milimeter, detik",
+  "sequences": [
+    {
+      "id": "seq_322ec390",
+      "name": "Sequence 1",
+      "loops": 1,
+      "steps": [],
+      "created": "2026-12-07T21:10:16",
+      "updated": "2026-12-07T21:10:27"
+    }
+  ]
+}
