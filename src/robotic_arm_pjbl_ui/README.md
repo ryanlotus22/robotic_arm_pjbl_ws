@@ -116,9 +116,9 @@ Sequence bisa diganti nama, diduplikat, diekspor ke file JSON, dan diimpor dari 
 ## Catatan penting
 
 - **Arah gripper.** Menurut model URDF, sudut gripper **0° = jari menutup** dan **32.86° =
-  membuka penuh** (celah ±27 mm). `send_trajectory.py` memakai kebalikannya (`GRIP_BUKA = 0`,
-  `GRIP_TUTUP = 30°`). Panel memakai buka 32° / tutup 0°, dan bisa ditukar di tab Sistem →
-  Pengaturan setelah arah servo asli dicek.
+  membuka penuh** (celah ±27 mm), sama dengan servo asli (tutup di 0°, buka di ±30°).
+  Panel memakai buka 32° / tutup 0°, `send_trajectory.py` memakai buka 30° / tutup 0°.
+  Bisa diubah di tab Sistem → Pengaturan.
 - **ESP32 tanpa feedback.** Selama `use_feedback` = `false`, posisi "robot (aktual)" di panel
   adalah posisi yang terakhir diperintahkan, bukan hasil ukur.
 - Robot yang dinyalakan di luar panel (misalnya `./run.sh esp32`) tetap terdeteksi; panel

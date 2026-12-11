@@ -30,8 +30,8 @@ JOINTS = ['base', 'shoulder', 'elbow', 'wrist', 'gripper_servo']
 SEGMENT_S = 3.0  # detik untuk berpindah dari satu titik ke titik berikutnya
 PRINT_PERIOD_S = 0.5  # detik antar cetak sudut aktual selama robot bergerak
 
-GRIP_BUKA = 0.0                # rad
-GRIP_TUTUP = math.radians(30)  # rad, batas gripper 33 derajat
+GRIP_BUKA = math.radians(30)   # rad, batas gripper 33 derajat (servo asli: buka di ~30 derajat)
+GRIP_TUTUP = 0.0               # rad (servo asli: tutup di 0 derajat)
 HOME_DEG = [90, 90, 90, 90]    # posisi awal/akhir lengan (derajat): tegak lurus ke atas
 
 

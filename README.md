@@ -299,7 +299,7 @@ Pengaturan di bagian atas file yang sama:
 |---|---|---|
 | `SEGMENT_S` | waktu pindah dari satu titik ke titik berikutnya (detik) | `3.0` |
 | `HOME_DEG` | posisi awal dan akhir program (derajat) | `[90, 90, 90, 90]` |
-| `GRIP_BUKA` / `GRIP_TUTUP` | sudut gripper buka / tutup | 0° / 30° |
+| `GRIP_BUKA` / `GRIP_TUTUP` | sudut gripper buka / tutup | 30° / 0° |
 
 **Yang tampil di terminal.** Pertama, tabel sudut hasil perhitungan dan posisi ujung gripper:
 ```
