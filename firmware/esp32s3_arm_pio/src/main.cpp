@@ -35,8 +35,8 @@ int ADC_AT_0[N]   = {186, 2763, 237, 165, 166};   // J2 terbalik: tegangan turun
 int ADC_AT_180[N] = {3072, 385, 3065, 3015, 3018};
 
 // Pemetaan joint ROS -> sudut servo: servo = OFFSET + DIR * joint  (DIR = 1 atau -1)
-const float DIR[N]    = {1, 1, 1, 1, 1};
-const float OFFSET[N] = {0, 0, 0, 0, 0};
+const float DIR[N]    = {1, 1, -1, 1, 1};   // J3 elbow arah servo terbalik
+const float OFFSET[N] = {0, 0, 180, 0, 0};  // J3: servo = 180 - joint
 
 const int PULSE_MIN = 500, PULSE_MAX = 2500;   // us untuk 0..180 derajat
 const uint32_t SERVO_FREQ = 50;                // Hz, periode 20 ms
