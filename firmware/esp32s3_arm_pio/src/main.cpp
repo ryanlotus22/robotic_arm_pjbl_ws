@@ -24,7 +24,7 @@
 
 // ---------- SERVO & ADC ----------
 const int N = 5;  // urutan: base, shoulder, elbow, wrist, gripper_servo
-const int SERVO_PIN[N] = {15, 16, 21, 47, 14};
+const int SERVO_PIN[N] = {15, 21, 16, 47, 14};   // J2 shoulder di pin 21, J3 elbow di pin 16 (sesuai kabel)
 const int ADC_PIN[N]   = {4, 5, 6, 7, 8};          // ADC1
 const float JOINT_MAX[N] = {180, 180, 180, 180, 33};
  
