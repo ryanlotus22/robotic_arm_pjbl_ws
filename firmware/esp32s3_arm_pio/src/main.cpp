@@ -31,8 +31,8 @@ const float JOINT_MAX[N] = {180, 180, 180, 180, 33};
 // Kalibrasi feedback: tegangan ADC (mV) saat servo di 0 derajat dan 180 derajat.
 // Diisi dari data pengujian servo (regresi linear tegangan vs sudut perintah 0-180).
 // Cek ulang: buka Serial Monitor, kirim "R" saat servo di sudut yang diketahui.
-int ADC_AT_0[N]   = {185, 215, 165, 165, 165};
-int ADC_AT_180[N] = {3072, 3133, 3017, 3016, 3020};
+int ADC_AT_0[N]   = {186, 2763, 237, 165, 166};   // J2 terbalik: tegangan turun saat sudut naik
+int ADC_AT_180[N] = {3072, 385, 3065, 3015, 3018};
 
 // Pemetaan joint ROS -> sudut servo: servo = OFFSET + DIR * joint  (DIR = 1 atau -1)
 const float DIR[N]    = {1, 1, 1, 1, 1};
