@@ -25,7 +25,7 @@
 // ---------- SERVO & ADC ----------
 const int N = 5;  // urutan: base, shoulder, elbow, wrist, gripper_servo
 const int SERVO_PIN[N] = {15, 21, 16, 47, 14};   // J2 shoulder di pin 21, J3 elbow di pin 16 (sesuai kabel)
-const int ADC_PIN[N]   = {4, 5, 6, 7, 8};          // ADC1
+const int ADC_PIN[N]   = {4, 6, 5, 7, 8};          // ADC1, J2 di pin 6 dan J3 di pin 5 (sesuai kabel)
 const float JOINT_MAX[N] = {180, 180, 180, 180, 33};
  
 // Kalibrasi feedback: tegangan ADC (mV) saat servo di 0 derajat dan 180 derajat.
@@ -35,8 +35,8 @@ int ADC_AT_0[N]   = {186, 2763, 237, 165, 166};   // J2 terbalik: tegangan turun
 int ADC_AT_180[N] = {3072, 385, 3065, 3015, 3018};
 
 // Pemetaan joint ROS -> sudut servo: servo = OFFSET + DIR * joint  (DIR = 1 atau -1)
-const float DIR[N]    = {1, 1, -1, 1, 1};   // J3 elbow arah servo terbalik
-const float OFFSET[N] = {0, 0, 180, 0, 0};  // J3: servo = 180 - joint
+const float DIR[N]    = {1, 1, 1, -1, 1};   // J4 wrist arah servo terbalik (J3 dibalik di URDF)
+const float OFFSET[N] = {0, 0, 0, 180, 0};  // J4: servo = 180 - joint
 
 const int PULSE_MIN = 500, PULSE_MAX = 2500;   // us untuk 0..180 derajat
 const uint32_t SERVO_FREQ = 50;                // Hz, periode 20 ms

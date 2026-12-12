@@ -243,11 +243,12 @@
   <!-- ======================================================================== -->
   <!-- JOINT 3 - elbow: tekuk lengan bawah (pitch)                              -->
   <!-- ======================================================================== -->
+  <!-- elbow dibalik: 0 derajat = lengan bawah melipat ke bawah (dulu 180 derajat) -->
   <joint name="elbow" type="revolute">
-    <origin xyz="0.004421 0.020525 -0.068053" rpy="0 0 0"/>
+    <origin xyz="0.004421 0.020525 -0.068053" rpy="3.141593 0 0.049061"/>
     <parent link="MG90S_Servo_Horn__2_spork__v1_1"/>
     <child link="MG90S_v5_1"/>
-    <axis xyz="-0.999699 -0.024528 0.0"/>
+    <axis xyz="0.999699 0.024528 0.0"/>
     <limit lower="0.0" upper="3.141593" effort="100" velocity="100"/>
   </joint>
   <!-- Servo MG90S #1, penggerak joint elbow (ikut link 3) -->

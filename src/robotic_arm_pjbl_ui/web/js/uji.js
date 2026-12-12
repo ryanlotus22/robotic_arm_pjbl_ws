@@ -86,6 +86,7 @@ export function initUji(ctx) {
     list.replaceChildren();
     for (const p of points) list.appendChild(card(p));
     updateLayer();
+    if (typeof renderBook === 'function') renderBook();
   }
 
   function card(p) {
@@ -253,6 +254,135 @@ export function initUji(ctx) {
     });
     ctx.setLayer('uji', { markers });
   }
+
+  // ---------------------------------------- rumus buku (tulisan tangan)
+  // Langkah IK persis seperti catatan di docs/images/FK_IK.jpeg. Sudut buku -> servo:
+  //   J1 = 90 + θ1 (θ1 = 0 menghadap +X stiker), J2 = θ2 (0 = mendatar),
+  //   J3 = 90 + θ3 (θ3 = 0 lurus dengan lengan atas), J4 = 90 + θ4.
+  const BUKU = { d1: 66.2, off: 20, l2: 125, l3: 124.8, l4: 116.73 };
+  const bk = { ...BUKU, ...store.get('uji.buku', {}) };
+  const bkCfg = store.get('uji.bukuCfg', { point: "P1'", phi: 0, variant: 'cos', branch: 'down' });
+  const R2D = 180 / Math.PI, D2R = Math.PI / 180;
+
+  function bookIk(X, Y, Z, phiDeg) {
+    const f = phiDeg * D2R;
+    const t1 = Math.atan2(Y, X);
+    const rp = Math.hypot(X, Y) + bk.off;
+    const zp = Z - bk.d1;
+    const rw = rp - bk.l4 * Math.cos(f);
+    const zw = zp - bk.l4 * (bkCfg.variant === 'sin' ? Math.sin(f) : Math.cos(f));
+    const k = (rw * rw + zw * zw - bk.l2 ** 2 - bk.l3 ** 2) / (2 * bk.l2 * bk.l3);
+    const out = { t1: t1 * R2D, rp, zp, rw, zw, k };
+    if (!(Math.abs(k) <= 1)) return { ...out, reach: false };
+    const t3 = (bkCfg.branch === 'up' ? -1 : 1) * Math.acos(k);
+    const t2 = Math.atan2(zw, rw) - Math.atan2(bk.l3 * Math.sin(t3), bk.l2 + bk.l3 * Math.cos(t3));
+    const t4 = f - t2 - t3;
+    return { ...out, reach: true, t2: t2 * R2D, t3: t3 * R2D, t4: t4 * R2D };
+  }
+
+  // FK buku (suku 116,73 dengan cos/sin seperti dua suku sebelumnya) untuk cek balik
+  function bookFk(t1, t2, t3, t4) {
+    const [a, b, c, d] = [t1, t2, t3, t4].map((v) => v * D2R);
+    const r = bk.l2 * Math.cos(b) + bk.l3 * Math.cos(b + c) + bk.l4 * Math.cos(b + c + d) - bk.off;
+    return [r * Math.cos(a), r * Math.sin(a),
+      bk.d1 + bk.l2 * Math.sin(b) + bk.l3 * Math.sin(b + c) + bk.l4 * Math.sin(b + c + d)];
+  }
+
+  function renderBook() {
+    const sel = $('#bk-point');
+    const names = points.map((p) => p.name);
+    if (!names.includes(bkCfg.point)) bkCfg.point = names[0];
+    if (sel.options.length !== names.length || [...sel.options].some((o, i) => o.value !== names[i])) {
+      sel.replaceChildren(...points.map((p) => h('option', { value: p.name }, `${p.name} (${fmt(p.x, 0)}, ${fmt(p.y, 0)})`)));
+    }
+    sel.value = bkCfg.point;
+    const out = $('#bk-out');
+    out.replaceChildren();
+    const p = points.find((q) => q.name === bkCfg.point);
+    if (!p) return;
+    const Z = cfg.z;
+    const r = bookIk(p.x, p.y, Z, bkCfg.phi);
+    const row = (k, v, cls = '') => h('tr', { class: cls }, h('th', {}, k), h('td', {}, v));
+    const rows = [
+      row('Target', `X ${fmt(p.x, 1)} · Y ${fmt(p.y, 1)} · Z ${fmt(Z, 1)} mm · φ ${fmt(bkCfg.phi, 0)}°`),
+      row('θ1 = atan2(Y, X)', `${fmt(r.t1, 2)}°`),
+      row("r' = √(X²+Y²) + " + fmt(bk.off, 1), `${fmt(r.rp, 2)} mm`),
+      row("z' = Z − " + fmt(bk.d1, 1), `${fmt(r.zp, 2)} mm`),
+      row(`r_w = r' − ${fmt(bk.l4, 2)} cos φ`, `${fmt(r.rw, 2)} mm`),
+      row(`z_w = z' − ${fmt(bk.l4, 2)} ${bkCfg.variant === 'sin' ? 'sin' : 'cos'} φ`, `${fmt(r.zw, 2)} mm`),
+      row('cos θ3', fmt(r.k, 4), Math.abs(r.k) > 1 ? 'bad' : ''),
+    ];
+    let J = null;
+    if (r.reach) {
+      rows.push(row('θ3', `${fmt(r.t3, 2)}°`), row('θ2', `${fmt(r.t2, 2)}°`), row('θ4 = φ − θ2 − θ3', `${fmt(r.t4, 2)}°`));
+      J = [90 + r.t1, r.t2, 90 + r.t3, 90 + r.t4];
+    }
+    out.appendChild(h('table', { class: 'bk-table' }, h('tbody', {}, rows)));
+
+    if (!r.reach) {
+      out.appendChild(h('p', { class: 'bk-msg bad' }, `Tidak terjangkau: |cos θ3| = ${fmt(Math.abs(r.k), 3)} > 1 (titik terlalu jauh/dekat untuk L2 + L3).`));
+      return;
+    }
+    const inLim = J.map((v, i) => v >= S.lower[i] - 1e-6 && v <= S.upper[i] + 1e-6);
+    out.appendChild(h('div', { class: 'bk-servo' },
+      J.map((v, i) => h('span', { class: `bk-j ${inLim[i] ? 'ok' : 'bad'}` }, h('small', {}, `J${i + 1}`), `${fmt(v, 1)}°`))));
+    const back = bookFk(r.t1, r.t2, r.t3, r.t4);
+    out.appendChild(h('div', { class: 'uji-line' }, h('span', { class: 'k' }, 'FK buku'),
+      `${xyz(back)} · selisih ${fmt(dist(back, [p.x, p.y, Z]), 2)} mm`));
+
+    const allIn = inLim.every(Boolean);
+    let modelOk = false;
+    if (allIn) {
+      const f = ctx.fk([...J, S.target ? S.target[4] : 0]);
+      if (f) {
+        const m = toStiker(f.tcp_mm);
+        const floor = ctx.belowFloor(f);
+        modelOk = !floor;
+        out.appendChild(h('div', { class: `uji-line ${floor ? 'warn' : ''}` }, h('span', { class: 'k' }, 'Model nyata'),
+          `${xyz(m)} · beda dari target ${fmt(dist(m, [p.x, p.y, Z]), 1)} mm${floor ? ' · MENABRAK MEJA' : ''}`));
+      }
+    } else {
+      out.appendChild(h('p', { class: 'bk-msg bad' },
+        `Sudut servo di luar batas 0–180°: ${J.map((v, i) => (inLim[i] ? null : `J${i + 1} = ${fmt(v, 1)}°`)).filter(Boolean).join(', ')}. Robot tidak bisa ke titik ini dengan rumus buku.`));
+    }
+    const can = allIn && modelOk && !S.runBusy;
+    out.appendChild(h('div', { class: 'card-actions' },
+      h('button', {
+        type: 'button', class: 'btn btn-sm', disabled: !can || S.mode === 'live',
+        title: 'Tampilkan sudut rumus buku sebagai target (bayangan biru)', onclick: () => ctx.setTarget(J),
+      }, icon('eye'), 'Pratinjau'),
+      h('button', {
+        type: 'button', class: 'btn btn-sm btn-primary', disabled: !can,
+        title: can ? 'Gerakkan robot dengan sudut hasil rumus buku' : 'Tidak bisa: sudut di luar batas atau menabrak meja',
+        onclick: () => ctx.moveTo([...J, S.target ? S.target[4] : 0], `Buku ${p.name}`),
+      }, icon('play'), 'Gerak (rumus buku)')));
+  }
+
+  const bkFields = [['bk-d1', 'd1'], ['bk-off', 'off'], ['bk-l2', 'l2'], ['bk-l3', 'l3'], ['bk-l4', 'l4']];
+  const fillBkFields = () => bkFields.forEach(([id, key]) => { $(`#${id}`).value = bk[key]; });
+  fillBkFields();
+  $('#bk-phi').value = bkCfg.phi;
+  $('#bk-var').value = bkCfg.variant;
+  $('#bk-branch').value = bkCfg.branch;
+  const onBk = () => {
+    bkCfg.point = $('#bk-point').value;
+    bkCfg.phi = parseNum($('#bk-phi').value) ?? 0;
+    bkCfg.variant = $('#bk-var').value;
+    bkCfg.branch = $('#bk-branch').value;
+    for (const [id, key] of bkFields) bk[key] = parseNum($(`#${id}`).value) ?? BUKU[key];
+    store.set('uji.bukuCfg', bkCfg);
+    store.set('uji.buku', bk);
+    renderBook();
+  };
+  for (const id of ['bk-point', 'bk-phi', 'bk-var', 'bk-branch', ...bkFields.map((f) => f[0])]) {
+    $(`#${id}`).addEventListener('change', onBk);
+  }
+  $('#bk-reset').addEventListener('click', () => {
+    Object.assign(bk, BUKU);
+    fillBkFields();
+    onBk();
+  });
+  ctx.on('target', () => { if (S.tabs.right === 'uji') renderBook(); });
 
   // ------------------------------------------------------------ pasang
   $('#uji-z').value = cfg.z;

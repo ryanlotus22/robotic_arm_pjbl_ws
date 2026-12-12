@@ -329,18 +329,18 @@ ros2 run robotic_arm_pjbl_kinematics fk 90 45 45 45     # base shoulder elbow wr
 ```
 ```
 Sudut joint (deg) : base=90.00  shoulder=45.00  elbow=45.00  wrist=45.00
-Posisi TCP (m)    : x=-0.1666  y=+0.0018  z=+0.3883
-Pitch gripper     : +44.98 deg
+Posisi TCP (m)    : x=-0.2450  y=-0.0001  z=+0.1123
+Pitch gripper     : -44.98 deg
 ```
 
 **Inverse kinematics (IK)**: posisi ujung gripper (meter) → sudut joint.
 ```bash
-ros2 run robotic_arm_pjbl_kinematics ik -0.1666 0.0018 0.3883 --pitch 45
+ros2 run robotic_arm_pjbl_kinematics ik -0.2450 -0.0001 0.1123 --pitch -45
 ```
 ```
 Status            : BERHASIL
-Sudut joint (deg) : base=90.00  shoulder=44.96  elbow=44.92  wrist=44.99
-Error             : posisi 0.037 mm, pitch 0.012 deg
+Sudut joint (deg) : base=90.00  shoulder=44.98  elbow=45.05  wrist=44.93
+Error             : posisi 0.013 mm, pitch 0.015 deg
 ```
 `--pitch` adalah kemiringan gripper dalam derajat (0 = mendatar, −90 = menghadap bawah), dan
 boleh tidak diisi. Kalau hasilnya `GAGAL`, titiknya di luar jangkauan robot.
