@@ -11,6 +11,7 @@ import { api, connectEvents } from './api.js';
 import { initControls } from './controls.js';
 import { initProgram } from './program.js';
 import { initSystem } from './system.js';
+import { initUji } from './uji.js';
 import { Twin } from './twin.js';
 import {
   $, $$, clamp, fmt, h, icon, isDialogOpen, maxDiff, stopAllHolds, store, toast,
@@ -713,6 +714,7 @@ async function boot() {
   const controls = initControls(ctx);
   initProgram(ctx);
   initSystem(ctx);
+  initUji(ctx);
   initKeyboard(controls);
 
   try {

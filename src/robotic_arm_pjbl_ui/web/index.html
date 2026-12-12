@@ -187,6 +187,7 @@
         <button type="button" role="tab" data-tab="positions">Posisi</button>
         <button type="button" role="tab" data-tab="sequence">Sequence</button>
         <button type="button" role="tab" data-tab="pickplace">Pick &amp; Place</button>
+        <button type="button" role="tab" data-tab="uji">Uji FK/IK</button>
         <button type="button" role="tab" data-tab="system">Sistem</button>
       </div>
       <div class="panel-body">
@@ -279,6 +280,41 @@
           <label class="block"><span class="label">Nama sequence</span><input type="text" id="pp-name" maxlength="60" placeholder="Pick & Place"></label>
           <button type="button" class="btn btn-primary w-full" id="pp-create"><svg><use href="#i-cube" /></svg>Buat sequence</button>
           <p class="hint small">Lebar bukaan gripper maksimum ±27 mm (dari model). Titik di luar jangkauan akan ditolak sebelum robot bergerak.</p>
+        </div>
+
+        <!-- Uji FK/IK: titik dari stiker bening -->
+        <div class="tabpane" data-pane="uji" hidden>
+          <p class="hint">Titik dari stiker bening (mm). (0,0) = sumbu base, <b>+X</b> = depan robot (base 90°), <b>+Y</b> = kiri robot. Z = tinggi ujung gripper dari stiker.</p>
+          <div class="form-grid">
+            <label><span class="label">Z (tinggi TCP)</span><span class="with-unit"><input type="number" id="uji-z" step="5" value="20"><em>mm</em></span></label>
+            <label><span class="label">Pitch gripper</span><span class="with-unit"><input type="number" id="uji-pitch" min="-90" max="90" step="5" placeholder="bebas"><em>°</em></span></label>
+            <label class="span-2"><span class="label">Arah stiker (+X stiker menghadap)</span>
+              <select id="uji-rot">
+                <option value="0">depan robot (base 90°)</option>
+                <option value="90">kiri robot (base 180°)</option>
+                <option value="180">belakang robot</option>
+                <option value="-90">kanan robot (base 0°)</option>
+              </select></label>
+          </div>
+          <div class="btn-wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="uji-solve"><svg><use href="#i-target" /></svg>Hitung IK</button>
+            <button type="button" class="btn btn-sm" id="uji-save-pos" title="Simpan semua titik yang terjangkau ke tab Posisi"><svg><use href="#i-save" /></svg>Simpan ke Posisi</button>
+            <button type="button" class="btn btn-sm" id="uji-csv" title="Unduh hasil pengujian (CSV, bisa dibuka di Excel/Sheets)"><svg><use href="#i-download" /></svg>Ekspor CSV</button>
+          </div>
+          <div class="list" id="uji-list"></div>
+          <fieldset class="uji-add">
+            <legend>Tambah titik</legend>
+            <div class="xyz-grid">
+              <label><span>Nama</span><input type="text" id="uji-new-name" maxlength="12" placeholder="P11"></label>
+              <label class="axis-x"><span>X</span><input type="number" step="1" id="uji-new-x"></label>
+              <label class="axis-y"><span>Y</span><input type="number" step="1" id="uji-new-y"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="uji-add"><svg><use href="#i-plus" /></svg>Tambah</button>
+              <button type="button" class="btn btn-sm" id="uji-reset" title="Kembalikan titik P1'–P10 dari stiker"><svg><use href="#i-trash" /></svg>Reset ke titik stiker</button>
+            </div>
+          </fieldset>
+          <p class="hint small">Error = jarak titik terukur ke target di bidang stiker. Isi "Terukur" dengan mengukur ujung gripper di stiker, atau tekan "Dari aktual" (FK dari sudut robot terukur).</p>
         </div>
 
         <!-- Sistem -->

@@ -32,7 +32,7 @@ PRINT_PERIOD_S = 0.5  # detik antar cetak sudut aktual selama robot bergerak
 
 GRIP_BUKA = math.radians(30)   # rad, batas gripper 33 derajat (servo asli: buka di ~30 derajat)
 GRIP_TUTUP = 0.0               # rad (servo asli: tutup di 0 derajat)
-HOME_DEG = [90, 90, 90, 90]    # posisi awal/akhir lengan (derajat): tegak lurus ke atas
+HOME_DEG = [90, 35, 35, 110]   # posisi awal/akhir lengan (derajat), urut J1-J4
 
 
 def hitung_waypoint():
